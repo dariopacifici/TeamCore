@@ -1,0 +1,429 @@
+@model List<TeamCore.Models.Event>
+@{
+    ViewData["Title"] = "Calendario Gare & Convocazioni";
+    Layout = "_Layout";
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Member";
+    var canManage = role == "Admin" || role == "Director" || role == "Coach";
+    var myAthleteIds = ViewBag.MyAthleteIds as List<int> ?? new List<int>();
+    var teams = ViewBag.Teams as List<TeamCore.Models.Team> ?? new();
+    var venues = ViewBag.Venues as List<TeamCore.Models.Venue> ?? new();
+}
+
+<div class="container-fluid py-3 px-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">
+                <i class="bi bi-calendar-event-fill text-danger me-2" style="color: var(--tc-amaranto) !important;"></i>
+                Calendario Gare, Partite & Allenamenti
+            </h3>
+            <p class="text-muted small mb-0">Programmazione eventi sportivi, assegnazione campi e palestre, gestione convocazioni e conferme RSVP.</p>
+        </div>
+        <div class="d-flex gap-2">
+            @if (canManage)
+            {
+                <button type="button" class="btn btn-sm btn-primary d-flex align-items-center gap-1 shadow-sm" style="background-color: var(--tc-blue); border-color: var(--tc-blue);" data-bs-toggle="modal" data-bs-target="#modalCreateEvent">
+                    <i class="bi bi-plus-lg"></i> + Nuovo Evento
+                </button>
+            }
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" title="Ricarica">
+                <i class="bi bi-arrow-clockwise"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Filtri Rapidi -->
+    <div class="card border-0 shadow-sm p-3 mb-4 bg-white rounded-3">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-3">
+                <select name="type" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Tutti i tipi di evento</option>
+                    <!option value="Match" @(ViewBag.SelectedType?.ToString() == "Match" ? "selected" : "")>Partite di Campionato</!option>
+                    <!option value="Friendly" @(ViewBag.SelectedType?.ToString() == "Friendly" ? "selected" : "")>Amichevoli</!option>
+                    <!option value="Training" @(ViewBag.SelectedType?.ToString() == "Training" ? "selected" : "")>Allenamenti</!option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="teamId" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Tutte le squadre</option>
+                    @foreach (var t in teams)
+                    {
+                        <!option value="@t.Id" @(ViewBag.SelectedTeamId == t.Id ? "selected" : "")>@t.Name</!option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <select name="venueId" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Tutti gli impianti</option>
+                    @foreach (var v in venues)
+                    {
+                        <!option value="@v.Id" @(ViewBag.SelectedVenueId == v.Id ? "selected" : "")>@v.Name</!option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 text-md-end">
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Azzera Filtri</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Lista Eventi -->
+    <div class="row g-3">
+        @if (Model.Any())
+        {
+            foreach (var ev in Model)
+            {
+                var isMatch = ev.Type == TeamCore.Models.EventType.Match || ev.Type == TeamCore.Models.EventType.Friendly;
+                var myAtt = ev.Attendances.FirstOrDefault(a => myAthleteIds.Contains(a.AthleteId));
+
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white border-start border-4 @(isMatch ? "border-danger" : "border-primary")" style="@(isMatch ? "border-left-color: var(--tc-amaranto) !important;" : "border-left-color: var(--tc-blue) !important;")">
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                            <div>
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                    <span class="badge @(isMatch ? "bg-danger" : "bg-primary")" style="font-size: 10px; @(isMatch ? "background-color: var(--tc-amaranto) !important;" : "")">
+                                        @(isMatch ? (ev.Type == TeamCore.Models.EventType.Match ? "CAMPIONATO FIPAV" : "AMICHEVOLE") : "ALLENAMENTO")
+                                    </span>
+                                    @if (ev.Team != null)
+                                    {
+                                        <span class="badge bg-light text-dark border fw-bold" style="font-size: 11px;">@ev.Team.Name</span>
+                                    }
+                                    @if (!string.IsNullOrEmpty(ev.HomeAway))
+                                    {
+                                        <span class="badge bg-secondary-subtle text-dark border" style="font-size: 10px;">@ev.HomeAway</span>
+                                    }
+                                </div>
+
+                                <h5 class="fw-bold text-dark mb-1">@ev.Title</h5>
+
+                                <div class="d-flex flex-wrap align-items-center gap-3 text-muted small mt-1">
+                                    <span><i class="bi bi-clock text-primary me-1"></i><strong>@ev.StartAt.ToString("dddd dd/MM/yyyy HH:mm")</strong></span>
+                                    <span>
+                                        <i class="bi bi-geo-alt text-danger me-1"></i>@(ev.Venue?.Name ?? "Impianto sociale")
+                                        @if (!string.IsNullOrEmpty(ev.Venue?.Address))
+                                        {
+                                            <a href="https://maps.google.com/?q=@Uri.EscapeDataString(ev.Venue.Name + " " + ev.Venue.Address)" target="_blank" class="badge bg-light text-primary border text-decoration-none ms-1" title="Apri su Navigatore Google Maps">
+                                                <i class="bi bi-cursor-fill text-danger me-1"></i>Navigatore
+                                            </a>
+                                        }
+                                    </span>
+                                    @if (!string.IsNullOrEmpty(ev.Opponent))
+                                    {
+                                        <span><i class="bi bi-shield text-dark me-1"></i>Avversario: <strong>@ev.Opponent</strong></span>
+                                    }
+                                </div>
+
+                                @if (!string.IsNullOrEmpty(ev.Notes))
+                                {
+                                    <div class="text-secondary small mt-2 bg-light p-2 rounded">
+                                        <i class="bi bi-info-circle me-1 text-primary"></i> @ev.Notes
+                                    </div>
+                                }
+                            </div>
+
+                            <!-- Sezione Azioni e Convocazioni / RSVP -->
+                            <div class="d-flex flex-column align-items-md-end gap-2">
+                                <!-- Area RSVP Genitore / Atleta -->
+                                @if (myAtt != null)
+                                {
+                                    <div class="p-2 rounded bg-light border text-end">
+                                        <div class="small fw-semibold text-dark mb-1">
+                                            Convocazione: <span class="fw-bold text-primary">@myAtt.Athlete.FullName</span>
+                                        </div>
+                                        @if (myAtt.Rsvp == TeamCore.Models.RsvpStatus.Pending)
+                                        {
+                                            <div class="btn-group btn-group-sm">
+                                                <form asp-action="Rsvp" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="eventId" value="@ev.Id" />
+                                                    <input type="hidden" name="athleteId" value="@myAtt.AthleteId" />
+                                                    <input type="hidden" name="rsvp" value="Confirmed" />
+                                                    <button type="submit" class="btn btn-sm btn-success">
+                                                        <i class="bi bi-check-lg"></i> Confermo Presenza
+                                                    </button>
+                                                </form>
+                                                <form asp-action="Rsvp" method="post" class="d-inline ms-1">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="eventId" value="@ev.Id" />
+                                                    <input type="hidden" name="athleteId" value="@myAtt.AthleteId" />
+                                                    <input type="hidden" name="rsvp" value="Declined" />
+                                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                        <i class="bi bi-x-lg"></i> Assente
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        }
+                                        else if (myAtt.Rsvp == TeamCore.Models.RsvpStatus.Confirmed)
+                                        {
+                                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                                <i class="bi bi-check-circle-fill me-1"></i> Presenza Confermata
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
+                                                <i class="bi bi-x-circle-fill me-1"></i> Assenza Comunicata
+                                            </span>
+                                        }
+                                    </div>
+                                }
+
+                                <!-- Pulsanti Coach & Staff -->
+                                <div class="btn-group btn-group-sm">
+                                    @if (canManage && isMatch && ev.TeamId.HasValue)
+                                    {
+                                        <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalConvo_@ev.Id">
+                                            <i class="bi bi-clipboard-check me-1"></i> Convocazioni (@ev.Attendances.Count(a => a.Convoked))
+                                        </button>
+                                    }
+
+                                    @if (canManage)
+                                    {
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalEditEvent_@ev.Id" title="Modifica evento">
+                                            <i class="bi bi-pencil"></i>
+                                        </button>
+                                        <form asp-action="DeleteEvent" method="post" class="d-inline" onsubmit="return confirm('Sei sicuro di voler eliminare questo evento dal calendario?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@ev.Id" />
+                                            <button type="submit" class="btn btn-outline-danger" title="Elimina evento">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MODAL CONVOCAZIONI SQUADRA -->
+                    @if (canManage && isMatch && ev.TeamId.HasValue)
+                    {
+                        var allEnr = ViewBag.Enrollments as List<TeamCore.Models.Enrollment> ?? new();
+                        var roster = allEnr.Where(e => e.TeamId == ev.TeamId.Value).ToList();
+
+                        <div class="modal fade text-start" id="modalConvo_@ev.Id" tabindex="-1">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content border-0 shadow">
+                                    <form asp-action="SendConvocations" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="eventId" value="@ev.Id" />
+                                        <div class="modal-header text-white" style="background-color: var(--tc-navy);">
+                                            <h6 class="modal-title fw-bold">Convocazioni: @ev.Title</h6>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body p-4">
+                                            <p class="small text-muted mb-3">Seleziona gli atleti da convocare. Verrà inviata una notifica diretta al rispettivo referente per la conferma RSVP:</p>
+                                            <div class="list-group list-group-flush border rounded">
+                                                @foreach (var enr in roster)
+                                                {
+                                                    var isConvoked = ev.Attendances.Any(a => a.AthleteId == enr.AthleteId && a.Convoked);
+                                                    <label class="list-group-item d-flex align-items-center justify-content-between p-2">
+                                                        <div class="d-flex align-items-center gap-2">
+                                                            <input class="form-check-input me-1" type="checkbox" name="selectedAthleteIds" value="@enr.AthleteId" @(isConvoked ? "checked" : "") />
+                                                            <span class="small fw-bold text-dark">@enr.Athlete.FullName</span>
+                                                        </div>
+                                                        <span class="badge bg-light text-secondary border">Taglia: @(enr.BaseKitSize ?? "-")</span>
+                                                    </label>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer bg-light py-2">
+                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                                            <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);">
+                                                <i class="bi bi-send me-1"></i> Invia Convocazioni
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- MODAL MODIFICA EVENTO -->
+                    @if (canManage)
+                    {
+                        <div class="modal fade text-start" id="modalEditEvent_@ev.Id" tabindex="-1">
+                            <div class="modal-dialog modal-dialog-centered">
+                                <div class="modal-content border-0 shadow">
+                                    <form asp-action="EditEvent" method="post">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@ev.Id" />
+                                        <div class="modal-header bg-light">
+                                            <h6 class="modal-title fw-bold text-dark">Modifica Evento: @ev.Title</h6>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body p-4">
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-semibold">Titolo Evento *</label>
+                                                <input type="text" name="title" class="form-control form-control-sm" required value="@ev.Title" />
+                                            </div>
+                                            <div class="row g-2 mb-3">
+                                                <div class="col-6">
+                                                    <label class="form-label small fw-semibold">Tipo Evento</label>
+                                                    <select name="type" class="form-select form-select-sm">
+                                                        <!option value="Match" @(ev.Type == TeamCore.Models.EventType.Match ? "selected" : "")>Partita di Campionato</!option>
+                                                        <!option value="Friendly" @(ev.Type == TeamCore.Models.EventType.Friendly ? "selected" : "")>Amichevole</!option>
+                                                        <!option value="Training" @(ev.Type == TeamCore.Models.EventType.Training ? "selected" : "")>Allenamento</!option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-6">
+                                                    <label class="form-label small fw-semibold">Squadra</label>
+                                                    <select name="teamId" class="form-select form-select-sm">
+                                                        <option value="">-- Seleziona Squadra --</option>
+                                                        @foreach (var t in teams)
+                                                        {
+                                                            <!option value="@t.Id" @(ev.TeamId == t.Id ? "selected" : "")>@t.Name</!option>
+                                                        }
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label small fw-semibold">Impianto / Struttura</label>
+                                                <select name="venueId" class="form-select form-select-sm">
+                                                    <option value="">-- Seleziona Impianto --</option>
+                                                    @foreach (var v in venues)
+                                                    {
+                                                        <!option value="@v.Id" @(ev.VenueId == v.Id ? "selected" : "")>@v.Name</!option>
+                                                    }
+                                                </select>
+                                            </div>
+                                            <div class="row g-2 mb-3">
+                                                <div class="col-6">
+                                                    <label class="form-label small fw-semibold">Data e Ora Inizio *</label>
+                                                    <input type="datetime-local" name="startAt" class="form-control form-control-sm" required value="@ev.StartAt.ToString("yyyy-MM-ddTHH:mm")" />
+                                                </div>
+                                                <div class="col-6">
+                                                    <label class="form-label small fw-semibold">Data e Ora Fine</label>
+                                                    <input type="datetime-local" name="endAt" class="form-control form-control-sm" value="@(ev.EndAt?.ToString("yyyy-MM-ddTHH:mm"))" />
+                                                </div>
+                                            </div>
+                                            <div class="row g-2 mb-3">
+                                                <div class="col-6">
+                                                    <label class="form-label small fw-semibold">Squadra Avversaria (se partita)</label>
+                                                    <input type="text" name="opponent" class="form-control form-control-sm" value="@ev.Opponent" />
+                                                </div>
+                                                <div class="col-6">
+                                                    <label class="form-label small fw-semibold">Casa / Trasferta</label>
+                                                    <select name="homeAway" class="form-select form-select-sm">
+                                                        <!option value="Casa" @(ev.HomeAway == "Casa" ? "selected" : "")>Casa</!option>
+                                                        <!option value="Trasferta" @(ev.HomeAway == "Trasferta" ? "selected" : "")>Trasferta</!option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div>
+                                                <label class="form-label small fw-semibold">Note / Istruzioni Ritrovo</label>
+                                                <textarea name="notes" class="form-control form-control-sm" rows="2">@ev.Notes</textarea>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer bg-light py-2">
+                                            <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                                            <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);">Salva Evento</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+        }
+        else
+        {
+            <div class="col-12">
+                <div class="card border-0 shadow-sm p-5 text-center text-muted rounded-3 bg-white">
+                    <i class="bi bi-calendar-x fs-1 d-block mb-2 text-secondary opacity-50"></i>
+                    Nessun evento o gara in programma con i filtri selezionati.
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- MODAL CREA NUOVO EVENTO -->
+@if (canManage)
+{
+    <div class="modal fade" id="modalCreateEvent" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <form asp-action="CreateEvent" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header text-white" style="background-color: var(--tc-navy);">
+                        <h6 class="modal-title fw-bold">
+                            <i class="bi bi-plus-circle me-2"></i> Nuovo Evento / Partita / Allenamento
+                        </h6>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Titolo Evento *</label>
+                            <input type="text" name="title" class="form-control form-control-sm" required placeholder="Es. Polisportiva Esempio vs Volley Frascati" />
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Tipo Evento</label>
+                                <select name="type" class="form-select form-select-sm">
+                                    <option value="Match">Partita di Campionato</option>
+                                    <option value="Friendly">Amichevole</option>
+                                    <option value="Training">Allenamento</option>
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Squadra</label>
+                                <select name="teamId" class="form-select form-select-sm">
+                                    <option value="">-- Seleziona Squadra --</option>
+                                    @foreach (var t in teams)
+                                    {
+                                        <option value="@t.Id">@t.Name</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Impianto / Palestra</label>
+                            <select name="venueId" class="form-select form-select-sm">
+                                <option value="">-- Seleziona Impianto --</option>
+                                @foreach (var v in venues)
+                                {
+                                    <option value="@v.Id">@v.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Data e Ora Inizio *</label>
+                                <input type="datetime-local" name="startAt" class="form-control form-control-sm" required value="@DateTime.Today.AddDays(3).AddHours(18).ToString("yyyy-MM-ddTHH:mm")" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Data e Ora Fine</label>
+                                <input type="datetime-local" name="endAt" class="form-control form-control-sm" value="@DateTime.Today.AddDays(3).AddHours(20).ToString("yyyy-MM-ddTHH:mm")" />
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Squadra Avversaria (se gara)</label>
+                                <input type="text" name="opponent" class="form-control form-control-sm" placeholder="Es. Volley Frascati" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Casa / Trasferta</label>
+                                <select name="homeAway" class="form-select form-select-sm">
+                                    <option value="Casa">Casa</option>
+                                    <option value="Trasferta">Trasferta</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="form-label small fw-semibold">Note / Istruzioni Ritrovo</label>
+                            <textarea name="notes" class="form-control form-control-sm" rows="2" placeholder="Es. Ritrovo alle 17:15 con kit gara amaranto..."></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light py-2">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                        <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);">
+                            <i class="bi bi-save me-1"></i> Salva Evento
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

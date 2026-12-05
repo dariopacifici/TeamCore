@@ -1,0 +1,419 @@
+@model TeamCore.Models.Club
+@{
+    ViewData["Title"] = "Configurazioni & Anagrafiche Societarie";
+    var venues = ViewBag.Venues as List<TeamCore.Models.Venue> ?? new();
+    var seasons = ViewBag.Seasons as List<TeamCore.Models.Season> ?? new();
+    var sections = ViewBag.Sections as List<TeamCore.Models.Section> ?? new();
+    var userRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+    var isAdmin = userRole == "Admin";
+    var isDirector = userRole == "Director";
+}
+
+<div class="container-fluid py-3 px-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">
+                <i class="bi bi-sliders text-danger me-2" style="color: var(--tc-amaranto) !important;"></i>
+                Configurazioni & Anagrafiche di Sistema
+            </h3>
+            <p class="text-muted small mb-0">Gestione parametri istituzionali TC, impianti sportivi di gioco, quote/sconti e stagioni sportive.</p>
+        </div>
+        <div>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1">
+                <i class="bi bi-arrow-clockwise"></i> Ricarica
+            </a>
+        </div>
+    </div>
+
+    <!-- Schede di Navigazione Pulite -->
+    <ul class="nav nav-pills mb-4 gap-2" id="settingsTab" role="tablist">
+        <li class="nav-item">
+            <button class="nav-link active px-3 py-2 fw-semibold" id="venues-tab" data-bs-toggle="pill" data-bs-target="#venues" type="button">
+                <i class="bi bi-geo-alt-fill me-1"></i> Anagrafica Impianti (@venues.Count)
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link px-3 py-2 fw-semibold" id="general-tab" data-bs-toggle="pill" data-bs-target="#general" type="button">
+                <i class="bi bi-bank me-1"></i> Dati Società, IBAN & Sconti
+            </button>
+        </li>
+        <li class="nav-item">
+            <button class="nav-link px-3 py-2 fw-semibold" id="seasons-tab" data-bs-toggle="pill" data-bs-target="#seasons" type="button">
+                <i class="bi bi-calendar3 me-1"></i> Stagioni Sportive (@seasons.Count)
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="settingsTabContent">
+        <!-- TAB 1: ANAGRAFICA IMPIANTI (Con Modifica ed Eliminazione con Doppia Conferma) -->
+        <div class="tab-pane fade show active" id="venues" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold text-dark m-0">Impianti & Strutture di Gioco Polisportiva Esempio</h5>
+                    <p class="text-muted small m-0">Palestre e campi per gare e allenamenti con gestione modifica e cancellazione sicura.</p>
+                </div>
+                <button type="button" class="btn btn-sm btn-primary d-flex align-items-center gap-1" style="background-color: var(--tc-blue);" data-bs-toggle="modal" data-bs-target="#modalAddVenue">
+                    <i class="bi bi-plus-lg"></i> + Nuovo Impianto
+                </button>
+            </div>
+
+            <div class="row g-3">
+                @foreach (var venue in venues)
+                {
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm h-100 rounded-3 p-3 bg-white">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <div>
+                                    <h6 class="fw-bold text-dark mb-1">
+                                        <i class="bi bi-geo-alt-fill text-danger me-1" style="color: var(--tc-amaranto) !important;"></i>
+                                        @venue.Name
+                                    </h6>
+                                    <div class="text-muted small"><i class="bi bi-map me-1"></i> @venue.Address</div>
+                                </div>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 11px;">
+                                    @(venue.Events?.Count ?? 0) Eventi collegati
+                                </span>
+                            </div>
+
+                            @if (!string.IsNullOrEmpty(venue.Notes))
+                            {
+                                <div class="bg-light p-2 rounded small text-secondary mb-3" style="font-size: 12px;">
+                                    <i class="bi bi-info-circle me-1 text-primary"></i> @venue.Notes
+                                </div>
+                            }
+
+                            <div class="d-flex justify-content-end gap-2 mt-auto pt-2 border-top">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalEditVenue_@venue.Id">
+                                    <i class="bi bi-pencil me-1"></i> Modifica
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalDeleteVenue_@venue.Id">
+                                    <i class="bi bi-trash me-1"></i> Elimina
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MODAL MODIFICA IMPIANTO -->
+                    <div class="modal fade" id="modalEditVenue_@venue.Id" tabindex="-1">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 shadow">
+                                <form asp-action="UpdateVenue" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@venue.Id" />
+                                    <div class="modal-header bg-light">
+                                        <h6 class="modal-title fw-bold text-dark">
+                                            <i class="bi bi-pencil-square text-primary me-2"></i> Modifica: @venue.Name
+                                        </h6>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body p-4">
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Nome Struttura *</label>
+                                            <input type="text" name="name" class="form-control form-control-sm" required value="@venue.Name" />
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Indirizzo Completo *</label>
+                                            <input type="text" name="address" class="form-control form-control-sm" required value="@venue.Address" />
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Caratteristiche / Note</label>
+                                            <textarea name="notes" class="form-control form-control-sm" rows="3">@venue.Notes</textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer bg-light py-2">
+                                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                                        <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);">
+                                            Salva Modifiche
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- MODAL ELIMINA IMPIANTO CON DOPPIA CONFERMA -->
+                    <div class="modal fade" id="modalDeleteVenue_@venue.Id" tabindex="-1">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 shadow">
+                                <form asp-action="DeleteVenue" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@venue.Id" />
+                                    <div class="modal-header bg-danger text-white">
+                                        <h6 class="modal-title fw-bold">
+                                            <i class="bi bi-exclamation-octagon-fill me-2"></i>
+                                            Eliminazione Impianto (Doppia Conferma Richiesta)
+                                        </h6>
+                                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body p-4">
+                                        <div class="alert alert-danger py-2 small mb-3">
+                                            <strong>Attenzione:</strong> Stai per rimuovere l'impianto <strong>@venue.Name</strong>.
+                                            Gli eventi e le gare collegate non verranno cancellate ma avranno il campo impianto azzerato.
+                                        </div>
+                                        <p class="small text-muted mb-2">
+                                            Per confermare l'eliminazione definitiva, digita esattamente il nome della struttura:
+                                            <span class="badge bg-dark font-monospace fs-6 px-2 py-1">@venue.Name</span>
+                                        </p>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-bold">Digita il nome per sbloccare l'eliminazione:</label>
+                                            <input type="text" name="confirmVenueName" class="form-control form-control-sm border-danger" required placeholder="Digita @venue.Name" autocomplete="off" />
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer bg-light py-2">
+                                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                                        <button type="submit" class="btn btn-sm btn-danger" style="background-color: var(--tc-amaranto); border-color: var(--tc-amaranto);">
+                                            <i class="bi bi-trash-fill me-1"></i> Conferma Eliminazione Impianto
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <!-- Modal Nuovo Impianto -->
+            <div class="modal fade" id="modalAddVenue" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow">
+                        <form asp-action="AddVenue" method="post">
+                            @Html.AntiForgeryToken()
+                            <div class="modal-header text-white" style="background-color: var(--tc-navy);">
+                                <h6 class="modal-title fw-bold">
+                                    <i class="bi bi-plus-circle me-2"></i> Aggiungi Nuovo Impianto Sportivo
+                                </h6>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Nome Impianto *</label>
+                                    <input type="text" name="name" class="form-control form-control-sm" required placeholder="Es. Palestra Comunale Valle Martella" />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Indirizzo Completo *</label>
+                                    <input type="text" name="address" class="form-control form-control-sm" required placeholder="Es. Via dello Sport 2, 00000 Città di esempio" />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Caratteristiche / Note</label>
+                                    <textarea name="notes" class="form-control form-control-sm" rows="3" placeholder="Es. Parquet sintetico, omologato FIPAV, capienza 200 spettatori"></textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer bg-light py-2">
+                                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                                <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);">
+                                    <i class="bi bi-save me-1"></i> Salva Impianto
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: DATI SOCIETARI, IBAN & SCONTI QUOTE -->
+        <div class="tab-pane fade" id="general" role="tabpanel">
+            <form asp-action="UpdateClub" method="post">
+                @Html.AntiForgeryToken()
+                <div class="row g-4">
+                    <div class="col-lg-6">
+                        <div class="card border-0 shadow-sm h-100 rounded-3 p-4 bg-white">
+                            <h6 class="fw-bold text-dark mb-3">
+                                <i class="bi bi-info-circle text-primary me-2"></i> Dati Istituzionali Societari
+                            </h6>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Ragione Sociale</label>
+                                <input asp-for="Name" class="form-control form-control-sm" required />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Indirizzo Sede Principale</label>
+                                <input asp-for="Address" class="form-control form-control-sm" />
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-sm-6">
+                                    <label class="form-label small fw-semibold">Città e CAP</label>
+                                    <input asp-for="City" class="form-control form-control-sm" />
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label small fw-semibold">P.IVA / Codice Fiscale</label>
+                                    <input asp-for="VatNumber" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-sm-6">
+                                    <label class="form-label small fw-semibold">Email Ufficiale</label>
+                                    <input asp-for="Email" class="form-control form-control-sm" />
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label small fw-semibold">Telefono Segreteria</label>
+                                    <input asp-for="Phone" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                            <div>
+                                <label class="form-label small fw-semibold">Sito Web</label>
+                                <input asp-for="Website" class="form-control form-control-sm" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <div class="card border-0 shadow-sm h-100 rounded-3 p-4 bg-white">
+                            <h6 class="fw-bold text-dark mb-3">
+                                <i class="bi bi-bank text-success me-2"></i> Coordinate Bancarie & Regole Quote
+                            </h6>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">IBAN per Bonifici Societari (visualizzato dai genitori)</label>
+                                <input asp-for="Iban" class="form-control form-control-sm font-monospace" required />
+                                <div class="form-text text-muted" style="font-size: 11px;">Utilizzato nelle causali per quote di tesseramento e kit.</div>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-sm-6">
+                                    <label class="form-label small fw-semibold">Sconto Famiglia (dal 2° figlio)</label>
+                                    <div class="input-group input-group-sm">
+                                        <input asp-for="SiblingDiscountPct" type="number" min="0" max="100" class="form-control" />
+                                        <span class="input-group-text">%</span>
+                                    </div>
+                                    <div class="form-text" style="font-size: 11px;">Calcolato in automatico al momento dell'iscrizione.</div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <label class="form-label small fw-semibold">Rate Predefinite Annuali</label>
+                                    <input asp-for="DefaultInstallments" type="number" min="1" max="6" class="form-control form-control-sm" />
+                                    <div class="form-text" style="font-size: 11px;">Numero rate standard (es. 2 o 3 rate).</div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">Preavviso Scadenze Visite Mediche & Rate (Giorni)</label>
+                                <input asp-for="ReminderDaysBefore" type="number" min="1" max="30" class="form-control form-control-sm" />
+                                <div class="form-text" style="font-size: 11px;">Giorni di anticipo per invio notifiche automatiche ad atleti e genitori.</div>
+                            </div>
+
+                            <div class="p-3 bg-light rounded mt-3">
+                                <div class="small fw-semibold text-dark"><i class="bi bi-receipt text-primary me-1"></i> Ricevute Fiscali Detraibili 730</div>
+                                <p class="text-muted small m-0 mt-1" style="font-size: 11px;">
+                                    TeamCore genera in automatico la ricevuta fiscale progressiva conforme per la detrazione spese sportive minorenni.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end mt-4">
+                    <button type="submit" class="btn btn-primary px-4 py-2 fw-semibold" style="background-color: var(--tc-blue); border-color: var(--tc-blue);">
+                        <i class="bi bi-check-lg me-1"></i> Salva Impostazioni Società
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- TAB 3: STAGIONI SPORTIVE -->
+        <div class="tab-pane fade" id="seasons" role="tabpanel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="fw-bold text-dark m-0">Stagioni Sportive</h5>
+                    <p class="text-muted small m-0">Configura le annate sportive per l'associazione.</p>
+                </div>
+                @if (isAdmin)
+                {
+                    <button type="button" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);" data-bs-toggle="modal" data-bs-target="#modalAddSeason">
+                        <i class="bi bi-plus-lg me-1"></i> Nuova Stagione
+                    </button>
+                }
+            </div>
+
+            <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light text-uppercase text-secondary" style="font-size: 11px;">
+                        <tr>
+                            <th class="ps-3">Nome Stagione</th>
+                            <th>Data Inizio</th>
+                            <th>Data Fine</th>
+                            <th>Stato</th>
+                            @if (isAdmin)
+                            {
+                                <th class="text-end pe-3">Azioni</th>
+                            }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var s in seasons)
+                        {
+                            <tr>
+                                <td class="ps-3 fw-bold text-dark">@s.Name</td>
+                                <td>@s.StartDate.ToString("dd/MM/yyyy")</td>
+                                <td>@s.EndDate.ToString("dd/MM/yyyy")</td>
+                                <td>
+                                    @if (s.Active)
+                                    {
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="bi bi-check-circle me-1"></i> In Corso (Attiva)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary border px-2 py-1">Archiviata</span>
+                                    }
+                                </td>
+                                @if (isAdmin)
+                                {
+                                    <td class="text-end pe-3">
+                                        @if (!s.Active)
+                                        {
+                                            <form asp-action="DeleteSeason" method="post" class="d-inline" onsubmit="return confirm('Confermi la rimozione di questa stagione sportiva?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="id" value="@s.Id" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="bi bi-trash"></i> Elimina
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">Stagione corrente</span>
+                                        }
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Modal Nuova Stagione -->
+            <div class="modal fade" id="modalAddSeason" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow">
+                        <form asp-action="AddSeason" method="post">
+                            @Html.AntiForgeryToken()
+                            <div class="modal-header text-white" style="background-color: var(--tc-navy);">
+                                <h6 class="modal-title fw-bold">Configura Nuova Stagione</h6>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Nome Stagione *</label>
+                                    <input type="text" name="name" class="form-control form-control-sm" required placeholder="Es. 2027/2028" />
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-6">
+                                        <label class="form-label small fw-semibold">Inizio</label>
+                                        <input type="date" name="startDate" class="form-control form-control-sm" required value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                    </div>
+                                    <div class="col-6">
+                                        <label class="form-label small fw-semibold">Fine</label>
+                                        <input type="date" name="endDate" class="form-control form-control-sm" required value="@DateTime.Today.AddYears(1).ToString("yyyy-MM-dd")" />
+                                    </div>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="active" value="true" id="checkActiveSeason" checked />
+                                    <label class="form-check-label small" for="checkActiveSeason">Imposta come stagione attiva corrente</label>
+                                </div>
+                            </div>
+                            <div class="modal-footer bg-light py-2">
+                                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                                <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);">Crea Stagione</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

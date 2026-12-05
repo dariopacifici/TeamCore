@@ -1,0 +1,465 @@
+@model List<TeamCore.Models.Order>
+@{
+    ViewData["Title"] = "Gestione Ordini & Consegne Magazzino";
+    Layout = "_Layout";
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Member";
+    var isFinance = role == "Admin" || role == "Treasurer";
+    var athletes = ViewBag.Athletes as List<TeamCore.Models.Athlete> ?? new();
+    var variants = ViewBag.Variants as List<TeamCore.Models.ProductVariant> ?? new();
+}
+
+<!-- Dynamics Command Bar -->
+<div class="dynamics-command-bar flex-wrap gap-2">
+    <div class="d-flex align-items-center gap-2">
+        <h1 class="h6 mb-0 fw-bold text-dark">@(isFinance ? "Gestione Ordini & Consegne Magazzino" : "I Miei Ordini Materiale")</h1>
+        <span class="badge bg-light text-secondary border">@Model.Count ordini</span>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 ms-auto">
+        @if (isFinance)
+        {
+            <button type="button" class="dynamics-btn-command dynamics-btn-command-primary" data-bs-toggle="modal" data-bs-target="#modalNewOrder">
+                <i class="bi bi-plus-lg"></i>
+                <span>+ Nuovo Ordine Materiale</span>
+            </button>
+        }
+        <a asp-controller="Shop" asp-action="Index" class="dynamics-btn-command">
+            <i class="bi bi-bag"></i>
+            <span>Vetrina Materiale</span>
+        </a>
+        <a asp-action="Index" class="dynamics-btn-command">
+            <i class="bi bi-arrow-clockwise"></i>
+            <span>Aggiorna</span>
+        </a>
+    </div>
+</div>
+
+<div class="container-fluid p-4">
+    <!-- Filter Bar -->
+    <div class="dynamics-card p-3 mb-4 bg-white">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">-- Tutti gli stati ordine --</option>
+                    <!option value="Ready" @(ViewBag.SelectedStatus?.ToString() == "Ready" ? "selected" : "")>Pronti per il ritiro</!option>
+                    <!option value="Paid" @(ViewBag.SelectedStatus?.ToString() == "Paid" ? "selected" : "")>Pagati • Da preparare</!option>
+                    <!option value="PendingPayment" @(ViewBag.SelectedStatus?.ToString() == "PendingPayment" ? "selected" : "")>In attesa di pagamento</!option>
+                    <!option value="Delivered" @(ViewBag.SelectedStatus?.ToString() == "Delivered" ? "selected" : "")>Consegnati all'atleta</!option>
+                    <!option value="Cancelled" @(ViewBag.SelectedStatus?.ToString() == "Cancelled" ? "selected" : "")>Annullati</!option>
+                </select>
+            </div>
+            <div class="col-md-8 text-md-end">
+                <span class="small text-muted">
+                    <i class="bi bi-info-circle me-1 text-primary"></i>
+                    Gli ordini contrassegnati come <strong>Pronti per il ritiro</strong> inviano automaticamente una notifica all'atleta/genitore per il ritiro al Palazzetto.
+                </span>
+            </div>
+        </form>
+    </div>
+
+    <!-- 1. VISTA DESKTOP: DataGrid Tabellare Ordini -->
+    <div class="dynamics-card overflow-hidden d-none d-md-block mb-4">
+        <div class="table-responsive">
+            <table class="table dynamics-table mb-0 align-middle">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 110px;">N. Ordine</th>
+                        <th>Atleta Beneficiario</th>
+                        <th>Articoli & Taglie</th>
+                        <th style="width: 110px;">Totale</th>
+                        <th style="width: 170px;">Stato Consegna</th>
+                        <th class="text-end" style="width: 220px;">Azioni & Gestione</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var o in Model)
+                        {
+                            <tr>
+                                <td class="fw-bold font-monospace text-primary">
+                                    #@o.Id
+                                    <div class="text-muted small fw-normal" style="font-size: 11px;">@o.CreatedAt.ToString("dd/MM/yyyy")</div>
+                                </td>
+                                <td>
+                                    <div class="fw-bold text-dark">@o.Athlete.FullName</div>
+                                    <div class="text-muted" style="font-size: 11px;">
+                                        Referente: @o.Athlete.Account.FullName • Motivo: <span class="badge bg-light text-dark border">@o.Reason</span>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(o.Notes))
+                                    {
+                                        <div class="text-secondary small mt-1 font-monospace" style="font-size: 11px;">
+                                            <i class="bi bi-chat-left-text me-1"></i>@o.Notes
+                                        </div>
+                                    }
+                                </td>
+                                <td>
+                                    @foreach (var item in o.Items)
+                                    {
+                                        <div class="mb-1">
+                                            <strong>@item.Variant.Product.Name</strong>
+                                            <span class="badge bg-secondary-subtle text-dark border ms-1">Taglia: @item.Variant.Size</span>
+                                            <span class="text-muted small">x @item.Quantity (€ @((item.UnitPriceCents / 100.0).ToString("F2")))</span>
+                                        </div>
+                                    }
+                                </td>
+                                <td class="fw-bold text-dark">
+                                    € @((o.TotalCents / 100.0).ToString("F2"))
+                                </td>
+                                <td>
+                                    @switch (o.Status)
+                                    {
+                                        case TeamCore.Models.OrderStatus.PendingPayment:
+                                            <span class="dynamics-badge dynamics-badge-pending"><i class="bi bi-hourglass-split me-1"></i> Attesa Pagamento</span>
+                                            break;
+                                        case TeamCore.Models.OrderStatus.Paid:
+                                            <span class="dynamics-badge dynamics-badge-pending"><i class="bi bi-clock-history me-1"></i> Da Preparare</span>
+                                            break;
+                                        case TeamCore.Models.OrderStatus.Ready:
+                                            <span class="dynamics-badge dynamics-badge-ready"><i class="bi bi-box-seam me-1"></i> Pronto al Ritiro</span>
+                                            break;
+                                        case TeamCore.Models.OrderStatus.Delivered:
+                                            <span class="dynamics-badge dynamics-badge-active"><i class="bi bi-check-circle me-1"></i> Consegnato</span>
+                                            break;
+                                        case TeamCore.Models.OrderStatus.Cancelled:
+                                            <span class="dynamics-badge dynamics-badge-overdue"><i class="bi bi-x-circle me-1"></i> Annullato</span>
+                                            break;
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-flex align-items-center justify-content-end gap-1">
+                                        <!-- Bolla di consegna stampabile -->
+                                        <a asp-action="DeliverySlip" asp-route-id="@o.Id" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Stampa Documento di Consegna / Ricevuta" target="_blank">
+                                            <i class="bi bi-printer"></i>
+                                        </a>
+
+                                        @if (isFinance)
+                                        {
+                                            <!-- Pulsante rapido cambio stato -->
+                                            @if (o.Status == TeamCore.Models.OrderStatus.Paid)
+                                            {
+                                                <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="orderId" value="@o.Id" />
+                                                    <input type="hidden" name="status" value="Ready" />
+                                                    <button type="submit" class="btn btn-sm btn-success py-1 px-2 fw-semibold" title="Segna come pronto in segreteria">
+                                                        <i class="bi bi-box-seam me-1"></i> Pronto
+                                                    </button>
+                                                </form>
+                                            }
+                                            else if (o.Status == TeamCore.Models.OrderStatus.Ready)
+                                            {
+                                                <form asp-action="UpdateStatus" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="orderId" value="@o.Id" />
+                                                    <input type="hidden" name="status" value="Delivered" />
+                                                    <button type="submit" class="btn btn-sm dynamics-btn-command-primary py-1 px-2 fw-semibold" title="Segna come consegnato all'atleta">
+                                                        <i class="bi bi-check-lg me-1"></i> Consegna
+                                                    </button>
+                                                </form>
+                                            }
+
+                                            <!-- Modifica Ordine -->
+                                            <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2" title="Modifica ordine" data-bs-toggle="modal" data-bs-target="#modalEditOrder_@o.Id">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+
+                                            <!-- Cancella Ordine -->
+                                            <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" title="Elimina ordine" data-bs-toggle="modal" data-bs-target="#modalDeleteOrder_@o.Id">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-5 text-muted small">
+                                <i class="bi bi-inbox fs-2 text-muted opacity-50 d-block mb-2"></i>
+                                Nessun ordine presente con i filtri attuali.
+                                @if (isFinance)
+                                {
+                                    <div class="mt-2">
+                                        <button type="button" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue); border-color: var(--tc-blue);" data-bs-toggle="modal" data-bs-target="#modalNewOrder">
+                                            <i class="bi bi-plus-lg me-1"></i> Registra Nuovo Ordine Materiale
+                                        </button>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 2. VISTA MOBILE: Card Ordini per Magazzino e Ritiro Materiale al Campo -->
+    <div class="d-block d-md-none mb-4">
+        @if (Model.Any())
+        {
+            <div class="d-flex flex-column gap-3">
+                @foreach (var o in Model)
+                {
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <span class="badge bg-light text-primary border font-monospace fw-bold">#@o.Id</span>
+                                <span class="text-muted small ms-1" style="font-size: 11px;">@o.CreatedAt.ToString("dd/MM/yyyy")</span>
+                                <h6 class="fw-bold text-dark mt-1 mb-0 fs-6">@o.Athlete.FullName</h6>
+                            </div>
+                            <div class="fs-5 fw-bold text-dark">
+                                € @((o.TotalCents / 100.0).ToString("F2"))
+                            </div>
+                        </div>
+
+                        <!-- Articoli ordinati -->
+                        <div class="p-2 bg-light rounded my-2 small">
+                            @foreach (var item in o.Items)
+                            {
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <div>
+                                        <strong>@item.Variant.Product.Name</strong>
+                                        <span class="badge bg-white text-dark border ms-1">T. @item.Variant.Size</span>
+                                    </div>
+                                    <span class="text-muted">x @item.Quantity</span>
+                                </div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(o.Notes))
+                            {
+                                <div class="text-muted border-top pt-1 mt-1 font-monospace" style="font-size: 10px;">
+                                    <i class="bi bi-chat-left-text me-1"></i>@o.Notes
+                                </div>
+                            }
+                        </div>
+
+                        <!-- Badge Stato -->
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="small text-muted">Stato Consegna:</span>
+                            @switch (o.Status)
+                            {
+                                case TeamCore.Models.OrderStatus.PendingPayment:
+                                    <span class="dynamics-badge dynamics-badge-pending"><i class="bi bi-hourglass-split me-1"></i> Attesa Pagamento</span>
+                                    break;
+                                case TeamCore.Models.OrderStatus.Paid:
+                                    <span class="dynamics-badge dynamics-badge-pending"><i class="bi bi-clock-history me-1"></i> Da Preparare</span>
+                                    break;
+                                case TeamCore.Models.OrderStatus.Ready:
+                                    <span class="dynamics-badge dynamics-badge-ready"><i class="bi bi-box-seam me-1"></i> Pronto al Ritiro</span>
+                                    break;
+                                case TeamCore.Models.OrderStatus.Delivered:
+                                    <span class="dynamics-badge dynamics-badge-active"><i class="bi bi-check-circle me-1"></i> Consegnato</span>
+                                    break;
+                                case TeamCore.Models.OrderStatus.Cancelled:
+                                    <span class="dynamics-badge dynamics-badge-overdue"><i class="bi bi-x-circle me-1"></i> Annullato</span>
+                                    break;
+                            }
+                        </div>
+
+                        <!-- Azioni Mobile Touch -->
+                        <div class="d-flex flex-column gap-2 mt-2 pt-2 border-top">
+                            @if (isFinance)
+                            {
+                                @if (o.Status == TeamCore.Models.OrderStatus.Paid)
+                                {
+                                    <form asp-action="UpdateStatus" method="post" class="w-100">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="orderId" value="@o.Id" />
+                                        <input type="hidden" name="status" value="Ready" />
+                                        <button type="submit" class="btn btn-sm btn-success w-100 py-2 fw-bold shadow-sm">
+                                            <i class="bi bi-box-seam me-1"></i> Segna Pronto per il Ritiro
+                                        </button>
+                                    </form>
+                                }
+                                else if (o.Status == TeamCore.Models.OrderStatus.Ready)
+                                {
+                                    <form asp-action="UpdateStatus" method="post" class="w-100">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="orderId" value="@o.Id" />
+                                        <input type="hidden" name="status" value="Delivered" />
+                                        <button type="submit" class="btn btn-sm dynamics-btn-command-primary w-100 py-2 fw-bold shadow-sm">
+                                            <i class="bi bi-check-lg me-1"></i> Conferma Consegna all'Atleta
+                                        </button>
+                                    </form>
+                                }
+                            }
+
+                            <div class="d-flex gap-2">
+                                <a asp-action="DeliverySlip" asp-route-id="@o.Id" class="btn btn-sm btn-outline-secondary flex-grow-1 py-1" target="_blank">
+                                    <i class="bi bi-printer me-1"></i> Ricevuta / Bolla
+                                </a>
+                                @if (isFinance)
+                                {
+                                    <button type="button" class="btn btn-sm btn-light border px-3" data-bs-toggle="modal" data-bs-target="#modalEditOrder_@o.Id" title="Modifica">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-danger px-3" data-bs-toggle="modal" data-bs-target="#modalDeleteOrder_@o.Id" title="Elimina">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="card border-0 shadow-sm rounded-3 p-4 text-center text-muted">
+                <i class="bi bi-inbox fs-2 text-muted opacity-50 d-block mb-2"></i>
+                Nessun ordine presente con i filtri attuali.
+            </div>
+        }
+    </div>
+
+    <!-- MODALI CONDIVISI TRA DESKTOP E MOBILE -->
+    @if (isFinance)
+    {
+        @foreach (var o in Model)
+        {
+            <!-- Modal Modifica Ordine -->
+            <div class="modal fade" id="modalEditOrder_@o.Id" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow">
+                        <div class="modal-header dynamics-header py-2">
+                            <h6 class="modal-title text-white fw-bold"><i class="bi bi-pencil me-1"></i> Modifica Ordine #@o.Id</h6>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <form asp-action="Edit" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@o.Id" />
+                            <div class="modal-body p-4 small">
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold mb-1">Atleta Beneficiario</label>
+                                    <input type="text" class="form-control form-control-sm bg-light" value="@o.Athlete.FullName" readonly />
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold mb-1">Stato Ordine *</label>
+                                    <select name="status" class="form-select form-select-sm" required>
+                                        <!option value="PendingPayment" @(o.Status == TeamCore.Models.OrderStatus.PendingPayment ? "selected" : "")>In attesa di pagamento</!option>
+                                        <!option value="Paid" @(o.Status == TeamCore.Models.OrderStatus.Paid ? "selected" : "")>Pagato • Da preparare</!option>
+                                        <!option value="Ready" @(o.Status == TeamCore.Models.OrderStatus.Ready ? "selected" : "")>Pronto per il ritiro</!option>
+                                        <!option value="Delivered" @(o.Status == TeamCore.Models.OrderStatus.Delivered ? "selected" : "")>Consegnato all'atleta</!option>
+                                        <!option value="Cancelled" @(o.Status == TeamCore.Models.OrderStatus.Cancelled ? "selected" : "")>Annullato (Ripristina scorte)</!option>
+                                    </select>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-bold mb-1">Note / Istruzioni di Consegna</label>
+                                    <textarea name="notes" rows="3" class="form-control form-control-sm">@o.Notes</textarea>
+                                </div>
+                            </div>
+                            <div class="modal-footer bg-light py-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                                <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue); border-color: var(--tc-blue);">Salva Modifiche</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Elimina Ordine -->
+            <div class="modal fade" id="modalDeleteOrder_@o.Id" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow">
+                        <div class="modal-header bg-danger text-white py-2">
+                            <h6 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle-fill me-1"></i> Elimina Ordine #@o.Id</h6>
+                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        </div>
+                        <form asp-action="Delete" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@o.Id" />
+                            <div class="modal-body p-4 small">
+                                <p class="text-dark mb-2">Sei sicuro di voler eliminare l'ordine <strong>#@o.Id</strong> di <strong>@o.Athlete.FullName</strong>?</p>
+                                <div class="alert alert-warning py-2 px-3 small mb-0">
+                                    <i class="bi bi-info-circle me-1"></i> Se l'ordine non era ancora consegnato, la quantità degli articoli verrà automaticamente <strong>riaccreditata nelle scorte di magazzino</strong>.
+                                </div>
+                            </div>
+                            <div class="modal-footer bg-light py-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                                <button type="submit" class="btn btn-sm btn-danger">Elimina Ordine</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@if (isFinance)
+{
+    <!-- Modal Nuovo Ordine Materiale -->
+    <div class="modal fade" id="modalNewOrder" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header dynamics-header py-2">
+                    <h6 class="modal-title text-white fw-bold"><i class="bi bi-box-seam me-1"></i> Registra Nuovo Ordine Materiale</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-body p-4 small">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold mb-1">Atleta Beneficiario *</label>
+                            <select name="athleteId" class="form-select form-select-sm" required>
+                                <option value="">-- Seleziona Atleta --</option>
+                                @foreach (var a in athletes)
+                                {
+                                    var teamName = a.Enrollments.FirstOrDefault()?.Team?.Name ?? "Non assegnato";
+                                    <option value="@a.Id">@a.FullName (@teamName)</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold mb-1">Articolo & Taglia *</label>
+                            <select name="variantId" class="form-select form-select-sm" required>
+                                <option value="">-- Seleziona Articolo & Taglia --</option>
+                                @foreach (var v in variants)
+                                {
+                                    <option value="@v.Id">@v.Product.Name • Taglia @v.Size (Disp: @v.Stock pz - € @((v.Product.PriceCents / 100.0).ToString("F2")))</option>
+                                }
+                            </select>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-bold mb-1">Quantità *</label>
+                                <input type="number" name="quantity" class="form-control form-control-sm" value="1" min="1" max="50" required />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-bold mb-1">Motivo Ordine *</label>
+                                <select name="reason" class="form-select form-select-sm" required>
+                                    <option value="Enrollment">Iscrizione / Tesseramento</option>
+                                    <option value="Replacement">Sostituzione Usura / Danno</option>
+                                    <option value="Extra" selected>Acquisto Extra / Gadget</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold mb-1">Stato Iniziale dell'Ordine *</label>
+                            <select name="status" class="form-select form-select-sm" required>
+                                <option value="Ready" selected>Pronto per il ritiro in segreteria</option>
+                                <option value="Paid">Pagato (Da preparare/confezionare)</option>
+                                <option value="PendingPayment">In attesa di pagamento (Genera addebito)</option>
+                                <option value="Delivered">Già consegnato a mano all'atleta</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label fw-bold mb-1">Note Interne / Consegna</label>
+                            <textarea name="notes" rows="2" class="form-control form-control-sm" placeholder="es. Ritiro da parte della mamma martedì al Palazzetto"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light py-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                        <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue); border-color: var(--tc-blue);">Crea Ordine</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

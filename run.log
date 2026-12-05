@@ -1,0 +1,746 @@
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (10ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      PRAGMA journal_mode = 'wal';
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Clubs" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Clubs" PRIMARY KEY AUTOINCREMENT,
+          "Name" TEXT NOT NULL,
+          "Address" TEXT NULL,
+          "City" TEXT NULL,
+          "Email" TEXT NULL,
+          "Phone" TEXT NULL,
+          "Website" TEXT NULL,
+          "VatNumber" TEXT NULL,
+          "Iban" TEXT NULL,
+          "SiblingDiscountPct" INTEGER NOT NULL,
+          "DefaultInstallments" INTEGER NOT NULL,
+          "ReminderDaysBefore" INTEGER NOT NULL,
+          "UpdatedAt" TEXT NOT NULL
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Products" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Products" PRIMARY KEY AUTOINCREMENT,
+          "Name" TEXT NOT NULL,
+          "Description" TEXT NULL,
+          "Category" TEXT NULL,
+          "ImageUrl" TEXT NULL,
+          "PriceCents" INTEGER NOT NULL,
+          "Active" INTEGER NOT NULL,
+          "RequiredAtEnrollment" INTEGER NOT NULL,
+          "CreatedAt" TEXT NOT NULL
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Seasons" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Seasons" PRIMARY KEY AUTOINCREMENT,
+          "Name" TEXT NOT NULL,
+          "StartDate" TEXT NOT NULL,
+          "EndDate" TEXT NOT NULL,
+          "Active" INTEGER NOT NULL
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Sections" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Sections" PRIMARY KEY AUTOINCREMENT,
+          "Name" TEXT NOT NULL,
+          "Description" TEXT NULL
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Users" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Users" PRIMARY KEY AUTOINCREMENT,
+          "Email" TEXT NOT NULL,
+          "PasswordHash" TEXT NOT NULL,
+          "FirstName" TEXT NOT NULL,
+          "LastName" TEXT NOT NULL,
+          "Phone" TEXT NULL,
+          "Role" INTEGER NOT NULL,
+          "MemberType" INTEGER NULL,
+          "Active" INTEGER NOT NULL,
+          "LastLoginAt" TEXT NULL,
+          "CreatedAt" TEXT NOT NULL
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Venues" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Venues" PRIMARY KEY AUTOINCREMENT,
+          "Name" TEXT NOT NULL,
+          "Address" TEXT NULL,
+          "Notes" TEXT NULL
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "ProductVariants" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_ProductVariants" PRIMARY KEY AUTOINCREMENT,
+          "ProductId" INTEGER NOT NULL,
+          "Size" TEXT NOT NULL,
+          "Stock" INTEGER NOT NULL,
+          "LowStockThreshold" INTEGER NOT NULL,
+          CONSTRAINT "FK_ProductVariants_Products_ProductId" FOREIGN KEY ("ProductId") REFERENCES "Products" ("Id") ON DELETE CASCADE
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Athletes" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Athletes" PRIMARY KEY AUTOINCREMENT,
+          "FirstName" TEXT NOT NULL,
+          "LastName" TEXT NOT NULL,
+          "BirthDate" TEXT NOT NULL,
+          "FiscalCode" TEXT NULL,
+          "Gender" TEXT NULL,
+          "IsSelf" INTEGER NOT NULL,
+          "AccountId" INTEGER NOT NULL,
+          "MedicalCertExpiry" TEXT NULL,
+          "MedicalCertFileName" TEXT NULL,
+          "CertReminderAt" TEXT NULL,
+          "DefaultSize" TEXT NULL,
+          "Notes" TEXT NULL,
+          "CreatedAt" TEXT NOT NULL,
+          CONSTRAINT "FK_Athletes_Users_AccountId" FOREIGN KEY ("AccountId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "AuditLogs" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_AuditLogs" PRIMARY KEY AUTOINCREMENT,
+          "UserId" INTEGER NULL,
+          "Action" TEXT NOT NULL,
+          "Entity" TEXT NOT NULL,
+          "EntityId" TEXT NULL,
+          "Details" TEXT NULL,
+          "IpAddress" TEXT NULL,
+          "CreatedAt" TEXT NOT NULL,
+          CONSTRAINT "FK_AuditLogs_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id")
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Notifications" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Notifications" PRIMARY KEY AUTOINCREMENT,
+          "UserId" INTEGER NOT NULL,
+          "Title" TEXT NOT NULL,
+          "Body" TEXT NOT NULL,
+          "Link" TEXT NULL,
+          "IsRead" INTEGER NOT NULL,
+          "CreatedAt" TEXT NOT NULL,
+          CONSTRAINT "FK_Notifications_Users_UserId" FOREIGN KEY ("UserId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Teams" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Teams" PRIMARY KEY AUTOINCREMENT,
+          "Name" TEXT NOT NULL,
+          "Category" TEXT NULL,
+          "Description" TEXT NULL,
+          "SectionId" INTEGER NOT NULL,
+          "SeasonId" INTEGER NOT NULL,
+          "CoachId" INTEGER NULL,
+          "AnnualFeeCents" INTEGER NOT NULL,
+          "Installments" INTEGER NULL,
+          "CreatedAt" TEXT NOT NULL,
+          CONSTRAINT "FK_Teams_Seasons_SeasonId" FOREIGN KEY ("SeasonId") REFERENCES "Seasons" ("Id") ON DELETE CASCADE,
+          CONSTRAINT "FK_Teams_Sections_SectionId" FOREIGN KEY ("SectionId") REFERENCES "Sections" ("Id") ON DELETE CASCADE,
+          CONSTRAINT "FK_Teams_Users_CoachId" FOREIGN KEY ("CoachId") REFERENCES "Users" ("Id") ON DELETE SET NULL
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Orders" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Orders" PRIMARY KEY AUTOINCREMENT,
+          "AthleteId" INTEGER NOT NULL,
+          "PlacedById" INTEGER NOT NULL,
+          "Reason" INTEGER NOT NULL,
+          "Status" INTEGER NOT NULL,
+          "TotalCents" INTEGER NOT NULL,
+          "Notes" TEXT NULL,
+          "CreatedAt" TEXT NOT NULL,
+          CONSTRAINT "FK_Orders_Athletes_AthleteId" FOREIGN KEY ("AthleteId") REFERENCES "Athletes" ("Id") ON DELETE CASCADE,
+          CONSTRAINT "FK_Orders_Users_PlacedById" FOREIGN KEY ("PlacedById") REFERENCES "Users" ("Id") ON DELETE CASCADE
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Enrollments" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Enrollments" PRIMARY KEY AUTOINCREMENT,
+          "AthleteId" INTEGER NOT NULL,
+          "TeamId" INTEGER NOT NULL,
+          "Status" INTEGER NOT NULL,
+          "BaseKitSize" TEXT NULL,
+          "Notes" TEXT NULL,
+          "CreatedAt" TEXT NOT NULL,
+          CONSTRAINT "FK_Enrollments_Athletes_AthleteId" FOREIGN KEY ("AthleteId") REFERENCES "Athletes" ("Id") ON DELETE CASCADE,
+          CONSTRAINT "FK_Enrollments_Teams_TeamId" FOREIGN KEY ("TeamId") REFERENCES "Teams" ("Id") ON DELETE CASCADE
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Events" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Events" PRIMARY KEY AUTOINCREMENT,
+          "Title" TEXT NOT NULL,
+          "Type" INTEGER NOT NULL,
+          "TeamId" INTEGER NULL,
+          "VenueId" INTEGER NULL,
+          "StartAt" TEXT NOT NULL,
+          "EndAt" TEXT NULL,
+          "Opponent" TEXT NULL,
+          "HomeAway" TEXT NULL,
+          "Notes" TEXT NULL,
+          "ConvocationsSent" INTEGER NOT NULL,
+          "CreatedById" INTEGER NULL,
+          "CreatedAt" TEXT NOT NULL,
+          CONSTRAINT "FK_Events_Teams_TeamId" FOREIGN KEY ("TeamId") REFERENCES "Teams" ("Id"),
+          CONSTRAINT "FK_Events_Users_CreatedById" FOREIGN KEY ("CreatedById") REFERENCES "Users" ("Id") ON DELETE SET NULL,
+          CONSTRAINT "FK_Events_Venues_VenueId" FOREIGN KEY ("VenueId") REFERENCES "Venues" ("Id")
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Posts" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Posts" PRIMARY KEY AUTOINCREMENT,
+          "Title" TEXT NOT NULL,
+          "Body" TEXT NOT NULL,
+          "TeamId" INTEGER NULL,
+          "AuthorId" INTEGER NOT NULL,
+          "Pinned" INTEGER NOT NULL,
+          "CreatedAt" TEXT NOT NULL,
+          CONSTRAINT "FK_Posts_Teams_TeamId" FOREIGN KEY ("TeamId") REFERENCES "Teams" ("Id"),
+          CONSTRAINT "FK_Posts_Users_AuthorId" FOREIGN KEY ("AuthorId") REFERENCES "Users" ("Id") ON DELETE CASCADE
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "OrderItems" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_OrderItems" PRIMARY KEY AUTOINCREMENT,
+          "OrderId" INTEGER NOT NULL,
+          "VariantId" INTEGER NOT NULL,
+          "Quantity" INTEGER NOT NULL,
+          "UnitPriceCents" INTEGER NOT NULL,
+          CONSTRAINT "FK_OrderItems_Orders_OrderId" FOREIGN KEY ("OrderId") REFERENCES "Orders" ("Id") ON DELETE CASCADE,
+          CONSTRAINT "FK_OrderItems_ProductVariants_VariantId" FOREIGN KEY ("VariantId") REFERENCES "ProductVariants" ("Id") ON DELETE CASCADE
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Charges" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Charges" PRIMARY KEY AUTOINCREMENT,
+          "AthleteId" INTEGER NOT NULL,
+          "EnrollmentId" INTEGER NULL,
+          "OrderId" INTEGER NULL,
+          "Type" INTEGER NOT NULL,
+          "Description" TEXT NOT NULL,
+          "AmountCents" INTEGER NOT NULL,
+          "DiscountCents" INTEGER NOT NULL,
+          "DueDate" TEXT NOT NULL,
+          "Status" INTEGER NOT NULL,
+          "Method" INTEGER NULL,
+          "PaidAt" TEXT NULL,
+          "ReceiptNumber" TEXT NULL,
+          "ProofFileName" TEXT NULL,
+          "TransactionRef" TEXT NULL,
+          "ValidatedById" INTEGER NULL,
+          "LastReminderAt" TEXT NULL,
+          "CreatedAt" TEXT NOT NULL,
+          CONSTRAINT "FK_Charges_Athletes_AthleteId" FOREIGN KEY ("AthleteId") REFERENCES "Athletes" ("Id") ON DELETE CASCADE,
+          CONSTRAINT "FK_Charges_Enrollments_EnrollmentId" FOREIGN KEY ("EnrollmentId") REFERENCES "Enrollments" ("Id"),
+          CONSTRAINT "FK_Charges_Orders_OrderId" FOREIGN KEY ("OrderId") REFERENCES "Orders" ("Id") ON DELETE SET NULL,
+          CONSTRAINT "FK_Charges_Users_ValidatedById" FOREIGN KEY ("ValidatedById") REFERENCES "Users" ("Id") ON DELETE SET NULL
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE TABLE "Attendances" (
+          "Id" INTEGER NOT NULL CONSTRAINT "PK_Attendances" PRIMARY KEY AUTOINCREMENT,
+          "EventId" INTEGER NOT NULL,
+          "AthleteId" INTEGER NOT NULL,
+          "Convoked" INTEGER NOT NULL,
+          "Rsvp" INTEGER NOT NULL,
+          "RsvpNote" TEXT NULL,
+          "RespondedAt" TEXT NULL,
+          "Present" INTEGER NULL,
+          CONSTRAINT "FK_Attendances_Athletes_AthleteId" FOREIGN KEY ("AthleteId") REFERENCES "Athletes" ("Id") ON DELETE CASCADE,
+          CONSTRAINT "FK_Attendances_Events_EventId" FOREIGN KEY ("EventId") REFERENCES "Events" ("Id") ON DELETE CASCADE
+      );
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Athletes_AccountId" ON "Athletes" ("AccountId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Attendances_AthleteId" ON "Attendances" ("AthleteId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE UNIQUE INDEX "IX_Attendances_EventId_AthleteId" ON "Attendances" ("EventId", "AthleteId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_AuditLogs_UserId" ON "AuditLogs" ("UserId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Charges_AthleteId" ON "Charges" ("AthleteId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Charges_EnrollmentId" ON "Charges" ("EnrollmentId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE UNIQUE INDEX "IX_Charges_OrderId" ON "Charges" ("OrderId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Charges_ValidatedById" ON "Charges" ("ValidatedById");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE UNIQUE INDEX "IX_Enrollments_AthleteId_TeamId" ON "Enrollments" ("AthleteId", "TeamId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Enrollments_TeamId" ON "Enrollments" ("TeamId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Events_CreatedById" ON "Events" ("CreatedById");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Events_TeamId" ON "Events" ("TeamId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Events_VenueId" ON "Events" ("VenueId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Notifications_UserId" ON "Notifications" ("UserId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_OrderItems_OrderId" ON "OrderItems" ("OrderId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_OrderItems_VariantId" ON "OrderItems" ("VariantId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Orders_AthleteId" ON "Orders" ("AthleteId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Orders_PlacedById" ON "Orders" ("PlacedById");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Posts_AuthorId" ON "Posts" ("AuthorId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Posts_TeamId" ON "Posts" ("TeamId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE UNIQUE INDEX "IX_ProductVariants_ProductId_Size" ON "ProductVariants" ("ProductId", "Size");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Teams_CoachId" ON "Teams" ("CoachId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE UNIQUE INDEX "IX_Teams_Name_SeasonId" ON "Teams" ("Name", "SeasonId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Teams_SeasonId" ON "Teams" ("SeasonId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE INDEX "IX_Teams_SectionId" ON "Teams" ("SectionId");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      CREATE UNIQUE INDEX "IX_Users_Email" ON "Users" ("Email");
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (1ms) [Parameters=[], CommandType='Text', CommandTimeout='30']
+      SELECT EXISTS (
+          SELECT 1
+          FROM "Users" AS "u")
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (5ms) [Parameters=[@p0='?' (Size = 41), @p1='?' (Size = 19), @p2='?' (DbType = Int32), @p3='?' (Size = 22), @p4='?' (Size = 33), @p5='?' (Size = 30), @p6='?' (Size = 10), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32), @p9='?' (DbType = DateTime), @p10='?' (Size = 11), @p11='?' (Size = 37)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Clubs" ("Address", "City", "DefaultInstallments", "Email", "Iban", "Name", "Phone", "ReminderDaysBefore", "SiblingDiscountPct", "UpdatedAt", "VatNumber", "Website")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (Size = 9), @p3='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Seasons" ("Active", "EndDate", "Name", "StartDate")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+[TeamCore] Utenti di esempio creati con password: S36Agkobh3B6UYbD (imposta TEAMCORE_SEED_PASSWORD per sceglierla)
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (Size = 17), @p3='?' (Size = 5), @p4='?' (DbType = DateTime), @p5='?' (Size = 5), @p6='?' (DbType = Int32), @p7='?' (Size = 60), @p8='?' (Size = 11), @p9='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Users" ("Active", "CreatedAt", "Email", "FirstName", "LastLoginAt", "LastName", "MemberType", "PasswordHash", "Phone", "Role")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (Size = 24), @p3='?' (Size = 4), @p4='?' (DbType = DateTime), @p5='?' (Size = 9), @p6='?' (DbType = Int32), @p7='?' (Size = 60), @p8='?' (Size = 11), @p9='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Users" ("Active", "CreatedAt", "Email", "FirstName", "LastLoginAt", "LastName", "MemberType", "PasswordHash", "Phone", "Role")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (Size = 21), @p3='?' (Size = 9), @p4='?' (DbType = DateTime), @p5='?' (Size = 5), @p6='?' (DbType = Int32), @p7='?' (Size = 60), @p8='?' (Size = 11), @p9='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Users" ("Active", "CreatedAt", "Email", "FirstName", "LastLoginAt", "LastName", "MemberType", "PasswordHash", "Phone", "Role")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (Size = 22), @p3='?' (Size = 6), @p4='?' (DbType = DateTime), @p5='?' (Size = 4), @p6='?' (DbType = Int32), @p7='?' (Size = 60), @p8='?' (Size = 11), @p9='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Users" ("Active", "CreatedAt", "Email", "FirstName", "LastLoginAt", "LastName", "MemberType", "PasswordHash", "Phone", "Role")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (Size = 23), @p3='?' (Size = 7), @p4='?' (DbType = DateTime), @p5='?' (Size = 5), @p6='?' (DbType = Int32), @p7='?' (Size = 60), @p8='?' (Size = 11), @p9='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Users" ("Active", "CreatedAt", "Email", "FirstName", "LastLoginAt", "LastName", "MemberType", "PasswordHash", "Phone", "Role")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (Size = 24), @p3='?' (Size = 5), @p4='?' (DbType = DateTime), @p5='?' (Size = 6), @p6='?' (DbType = Int32), @p7='?' (Size = 60), @p8='?' (Size = 11), @p9='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Users" ("Active", "CreatedAt", "Email", "FirstName", "LastLoginAt", "LastName", "MemberType", "PasswordHash", "Phone", "Role")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (Size = 25), @p3='?' (Size = 7), @p4='?' (DbType = DateTime), @p5='?' (Size = 6), @p6='?' (DbType = Int32), @p7='?' (Size = 60), @p8='?' (Size = 11), @p9='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Users" ("Active", "CreatedAt", "Email", "FirstName", "LastLoginAt", "LastName", "MemberType", "PasswordHash", "Phone", "Role")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (Size = 23), @p3='?' (Size = 7), @p4='?' (DbType = DateTime), @p5='?' (Size = 5), @p6='?' (DbType = Int32), @p7='?' (Size = 60), @p8='?' (Size = 11), @p9='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Users" ("Active", "CreatedAt", "Email", "FirstName", "LastLoginAt", "LastName", "MemberType", "PasswordHash", "Phone", "Role")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (Size = 21), @p3='?' (Size = 5), @p4='?' (DbType = DateTime), @p5='?' (Size = 5), @p6='?' (DbType = Int32), @p7='?' (Size = 60), @p8='?' (Size = 11), @p9='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Users" ("Active", "CreatedAt", "Email", "FirstName", "LastLoginAt", "LastName", "MemberType", "PasswordHash", "Phone", "Role")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 43), @p1='?' (Size = 9)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Sections" ("Description", "Name")
+      VALUES (@p0, @p1)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 38), @p1='?' (Size = 22), @p2='?' (Size = 78)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Venues" ("Address", "Name", "Notes")
+      VALUES (@p0, @p1, @p2)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 36), @p1='?' (Size = 32), @p2='?' (Size = 76)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Venues" ("Address", "Name", "Notes")
+      VALUES (@p0, @p1, @p2)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (Size = 26), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?', @p5='?' (DbType = Int32), @p6='?' (Size = 25), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Teams" ("AnnualFeeCents", "Category", "CoachId", "CreatedAt", "Description", "Installments", "Name", "SeasonId", "SectionId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (Size = 26), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?', @p5='?' (DbType = Int32), @p6='?' (Size = 25), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Teams" ("AnnualFeeCents", "Category", "CoachId", "CreatedAt", "Description", "Installments", "Name", "SeasonId", "SectionId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (Size = 25), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?', @p5='?' (DbType = Int32), @p6='?' (Size = 22), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Teams" ("AnnualFeeCents", "Category", "CoachId", "CreatedAt", "Description", "Installments", "Name", "SeasonId", "SectionId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (Size = 27), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?', @p5='?' (DbType = Int32), @p6='?' (Size = 24), @p7='?' (DbType = Int32), @p8='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Teams" ("AnnualFeeCents", "Category", "CoachId", "CreatedAt", "Description", "Installments", "Name", "SeasonId", "SectionId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = DateTime), @p2='?' (DbType = DateTime), @p3='?' (DbType = DateTime), @p4='?' (Size = 10), @p5='?' (Size = 6), @p6='?' (Size = 16), @p7='?' (Size = 1), @p8='?' (DbType = Boolean), @p9='?' (Size = 6), @p10='?' (DbType = DateTime), @p11='?', @p12='?' (Size = 37)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Athletes" ("AccountId", "BirthDate", "CertReminderAt", "CreatedAt", "DefaultSize", "FirstName", "FiscalCode", "Gender", "IsSelf", "LastName", "MedicalCertExpiry", "MedicalCertFileName", "Notes")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = DateTime), @p2='?' (DbType = DateTime), @p3='?' (DbType = DateTime), @p4='?' (Size = 1), @p5='?' (Size = 7), @p6='?' (Size = 16), @p7='?' (Size = 1), @p8='?' (DbType = Boolean), @p9='?' (Size = 5), @p10='?' (DbType = DateTime), @p11='?', @p12='?' (Size = 26)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Athletes" ("AccountId", "BirthDate", "CertReminderAt", "CreatedAt", "DefaultSize", "FirstName", "FiscalCode", "Gender", "IsSelf", "LastName", "MedicalCertExpiry", "MedicalCertFileName", "Notes")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = DateTime), @p2='?' (DbType = DateTime), @p3='?' (DbType = DateTime), @p4='?' (Size = 1), @p5='?' (Size = 6), @p6='?' (Size = 16), @p7='?' (Size = 1), @p8='?' (DbType = Boolean), @p9='?' (Size = 5), @p10='?' (DbType = DateTime), @p11='?', @p12='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Athletes" ("AccountId", "BirthDate", "CertReminderAt", "CreatedAt", "DefaultSize", "FirstName", "FiscalCode", "Gender", "IsSelf", "LastName", "MedicalCertExpiry", "MedicalCertFileName", "Notes")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = DateTime), @p2='?' (DbType = DateTime), @p3='?' (DbType = DateTime), @p4='?' (Size = 1), @p5='?' (Size = 4), @p6='?' (Size = 16), @p7='?' (Size = 1), @p8='?' (DbType = Boolean), @p9='?' (Size = 5), @p10='?' (DbType = DateTime), @p11='?', @p12='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Athletes" ("AccountId", "BirthDate", "CertReminderAt", "CreatedAt", "DefaultSize", "FirstName", "FiscalCode", "Gender", "IsSelf", "LastName", "MedicalCertExpiry", "MedicalCertFileName", "Notes")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (Size = 10), @p2='?' (DbType = DateTime), @p3='?', @p4='?' (DbType = Int32), @p5='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Enrollments" ("AthleteId", "BaseKitSize", "CreatedAt", "Notes", "Status", "TeamId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (Size = 1), @p2='?' (DbType = DateTime), @p3='?', @p4='?' (DbType = Int32), @p5='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Enrollments" ("AthleteId", "BaseKitSize", "CreatedAt", "Notes", "Status", "TeamId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (Size = 1), @p2='?' (DbType = DateTime), @p3='?', @p4='?' (DbType = Int32), @p5='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Enrollments" ("AthleteId", "BaseKitSize", "CreatedAt", "Notes", "Status", "TeamId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (Size = 1), @p2='?' (DbType = DateTime), @p3='?', @p4='?' (DbType = Int32), @p5='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Enrollments" ("AthleteId", "BaseKitSize", "CreatedAt", "Notes", "Status", "TeamId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (DbType = DateTime), @p3='?' (Size = 44), @p4='?' (DbType = Int32), @p5='?' (DbType = DateTime), @p6='?' (DbType = Int32), @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (DbType = Int32), @p10='?' (DbType = DateTime), @p11='?', @p12='?' (Size = 10), @p13='?' (DbType = Int32), @p14='?' (Size = 18), @p15='?' (DbType = Int32), @p16='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Charges" ("AmountCents", "AthleteId", "CreatedAt", "Description", "DiscountCents", "DueDate", "EnrollmentId", "LastReminderAt", "Method", "OrderId", "PaidAt", "ProofFileName", "ReceiptNumber", "Status", "TransactionRef", "Type", "ValidatedById")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (DbType = DateTime), @p3='?' (Size = 44), @p4='?' (DbType = Int32), @p5='?' (DbType = DateTime), @p6='?' (DbType = Int32), @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (DbType = Int32), @p10='?' (DbType = DateTime), @p11='?', @p12='?', @p13='?' (DbType = Int32), @p14='?', @p15='?' (DbType = Int32), @p16='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Charges" ("AmountCents", "AthleteId", "CreatedAt", "Description", "DiscountCents", "DueDate", "EnrollmentId", "LastReminderAt", "Method", "OrderId", "PaidAt", "ProofFileName", "ReceiptNumber", "Status", "TransactionRef", "Type", "ValidatedById")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (DbType = DateTime), @p3='?' (Size = 43), @p4='?' (DbType = Int32), @p5='?' (DbType = DateTime), @p6='?' (DbType = Int32), @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (DbType = Int32), @p10='?' (DbType = DateTime), @p11='?', @p12='?', @p13='?' (DbType = Int32), @p14='?', @p15='?' (DbType = Int32), @p16='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Charges" ("AmountCents", "AthleteId", "CreatedAt", "Description", "DiscountCents", "DueDate", "EnrollmentId", "LastReminderAt", "Method", "OrderId", "PaidAt", "ProofFileName", "ReceiptNumber", "Status", "TransactionRef", "Type", "ValidatedById")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (DbType = DateTime), @p3='?' (Size = 43), @p4='?' (DbType = Int32), @p5='?' (DbType = DateTime), @p6='?' (DbType = Int32), @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (DbType = Int32), @p10='?' (DbType = DateTime), @p11='?', @p12='?', @p13='?' (DbType = Int32), @p14='?', @p15='?' (DbType = Int32), @p16='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Charges" ("AmountCents", "AthleteId", "CreatedAt", "Description", "DiscountCents", "DueDate", "EnrollmentId", "LastReminderAt", "Method", "OrderId", "PaidAt", "ProofFileName", "ReceiptNumber", "Status", "TransactionRef", "Type", "ValidatedById")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (DbType = DateTime), @p3='?' (Size = 43), @p4='?' (DbType = Int32), @p5='?' (DbType = DateTime), @p6='?' (DbType = Int32), @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (DbType = Int32), @p10='?' (DbType = DateTime), @p11='?', @p12='?', @p13='?' (DbType = Int32), @p14='?', @p15='?' (DbType = Int32), @p16='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Charges" ("AmountCents", "AthleteId", "CreatedAt", "Description", "DiscountCents", "DueDate", "EnrollmentId", "LastReminderAt", "Method", "OrderId", "PaidAt", "ProofFileName", "ReceiptNumber", "Status", "TransactionRef", "Type", "ValidatedById")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (DbType = DateTime), @p3='?' (Size = 51), @p4='?' (DbType = Int32), @p5='?' (DbType = DateTime), @p6='?' (DbType = Int32), @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (DbType = Int32), @p10='?' (DbType = DateTime), @p11='?', @p12='?' (Size = 10), @p13='?' (DbType = Int32), @p14='?' (Size = 15), @p15='?' (DbType = Int32), @p16='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Charges" ("AmountCents", "AthleteId", "CreatedAt", "Description", "DiscountCents", "DueDate", "EnrollmentId", "LastReminderAt", "Method", "OrderId", "PaidAt", "ProofFileName", "ReceiptNumber", "Status", "TransactionRef", "Type", "ValidatedById")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (DbType = DateTime), @p3='?' (Size = 51), @p4='?' (DbType = Int32), @p5='?' (DbType = DateTime), @p6='?' (DbType = Int32), @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (DbType = Int32), @p10='?' (DbType = DateTime), @p11='?', @p12='?', @p13='?' (DbType = Int32), @p14='?', @p15='?' (DbType = Int32), @p16='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Charges" ("AmountCents", "AthleteId", "CreatedAt", "Description", "DiscountCents", "DueDate", "EnrollmentId", "LastReminderAt", "Method", "OrderId", "PaidAt", "ProofFileName", "ReceiptNumber", "Status", "TransactionRef", "Type", "ValidatedById")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (DbType = DateTime), @p3='?' (Size = 51), @p4='?' (DbType = Int32), @p5='?' (DbType = DateTime), @p6='?' (DbType = Int32), @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (DbType = Int32), @p10='?' (DbType = DateTime), @p11='?', @p12='?', @p13='?' (DbType = Int32), @p14='?', @p15='?' (DbType = Int32), @p16='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Charges" ("AmountCents", "AthleteId", "CreatedAt", "Description", "DiscountCents", "DueDate", "EnrollmentId", "LastReminderAt", "Method", "OrderId", "PaidAt", "ProofFileName", "ReceiptNumber", "Status", "TransactionRef", "Type", "ValidatedById")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (DbType = DateTime), @p3='?' (Size = 66), @p4='?' (DbType = Int32), @p5='?' (DbType = DateTime), @p6='?' (DbType = Int32), @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (DbType = Int32), @p10='?' (DbType = DateTime), @p11='?', @p12='?' (Size = 10), @p13='?' (DbType = Int32), @p14='?' (Size = 15), @p15='?' (DbType = Int32), @p16='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Charges" ("AmountCents", "AthleteId", "CreatedAt", "Description", "DiscountCents", "DueDate", "EnrollmentId", "LastReminderAt", "Method", "OrderId", "PaidAt", "ProofFileName", "ReceiptNumber", "Status", "TransactionRef", "Type", "ValidatedById")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (DbType = DateTime), @p3='?' (Size = 66), @p4='?' (DbType = Int32), @p5='?' (DbType = DateTime), @p6='?' (DbType = Int32), @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (DbType = Int32), @p10='?' (DbType = DateTime), @p11='?', @p12='?', @p13='?' (DbType = Int32), @p14='?', @p15='?' (DbType = Int32), @p16='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Charges" ("AmountCents", "AthleteId", "CreatedAt", "Description", "DiscountCents", "DueDate", "EnrollmentId", "LastReminderAt", "Method", "OrderId", "PaidAt", "ProofFileName", "ReceiptNumber", "Status", "TransactionRef", "Type", "ValidatedById")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11, @p12, @p13, @p14, @p15, @p16)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (Size = 6), @p2='?' (DbType = DateTime), @p3='?' (Size = 91), @p4='?' (Size = 92), @p5='?' (Size = 51), @p6='?' (DbType = Int32), @p7='?' (DbType = Boolean)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Products" ("Active", "Category", "CreatedAt", "Description", "ImageUrl", "Name", "PriceCents", "RequiredAtEnrollment")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (Size = 9), @p2='?' (DbType = DateTime), @p3='?' (Size = 91), @p4='?' (Size = 89), @p5='?' (Size = 40), @p6='?' (DbType = Int32), @p7='?' (DbType = Boolean)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Products" ("Active", "Category", "CreatedAt", "Description", "ImageUrl", "Name", "PriceCents", "RequiredAtEnrollment")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (Size = 13), @p2='?' (DbType = DateTime), @p3='?' (Size = 91), @p4='?' (Size = 89), @p5='?' (Size = 27), @p6='?' (DbType = Int32), @p7='?' (DbType = Boolean)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Products" ("Active", "Category", "CreatedAt", "Description", "ImageUrl", "Name", "PriceCents", "RequiredAtEnrollment")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (Size = 13), @p2='?' (DbType = DateTime), @p3='?' (Size = 79), @p4='?' (Size = 92), @p5='?' (Size = 39), @p6='?' (DbType = Int32), @p7='?' (DbType = Boolean)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Products" ("Active", "Category", "CreatedAt", "Description", "ImageUrl", "Name", "PriceCents", "RequiredAtEnrollment")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (Size = 10), @p2='?' (DbType = DateTime), @p3='?' (Size = 66), @p4='?' (Size = 92), @p5='?' (Size = 36), @p6='?' (DbType = Int32), @p7='?' (DbType = Boolean)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Products" ("Active", "Category", "CreatedAt", "Description", "ImageUrl", "Name", "PriceCents", "RequiredAtEnrollment")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 8), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 10), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 1), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 1), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 1), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 2), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 12), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 1), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 1), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 1), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 2), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 2), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 1), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 1), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 1), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 2), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 1), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 1), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (Size = 1), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "ProductVariants" ("LowStockThreshold", "ProductId", "Size", "Stock")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@kitGara_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "p"."Id", "p"."LowStockThreshold", "p"."ProductId", "p"."Size", "p"."Stock"
+      FROM "ProductVariants" AS "p"
+      WHERE "p"."ProductId" = @kitGara_Id AND "p"."Size" = '10-12 anni'
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@felpa_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "p"."Id", "p"."LowStockThreshold", "p"."ProductId", "p"."Size", "p"."Stock"
+      FROM "ProductVariants" AS "p"
+      WHERE "p"."ProductId" = @felpa_Id AND "p"."Size" = 'M'
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@borsa_Id='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      SELECT "p"."Id", "p"."LowStockThreshold", "p"."ProductId", "p"."Size", "p"."Stock"
+      FROM "ProductVariants" AS "p"
+      WHERE "p"."ProductId" = @borsa_Id
+      LIMIT 1
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = DateTime), @p2='?' (Size = 77), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Orders" ("AthleteId", "CreatedAt", "Notes", "PlacedById", "Reason", "Status", "TotalCents")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = DateTime), @p2='?' (Size = 42), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Orders" ("AthleteId", "CreatedAt", "Notes", "PlacedById", "Reason", "Status", "TotalCents")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = DateTime), @p2='?' (Size = 38), @p3='?' (DbType = Int32), @p4='?' (DbType = Int32), @p5='?' (DbType = Int32), @p6='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Orders" ("AthleteId", "CreatedAt", "Notes", "PlacedById", "Reason", "Status", "TotalCents")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p7='?' (DbType = Int32), @p8='?' (DbType = Int32), @p9='?' (DbType = Int32), @p10='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "OrderItems" ("OrderId", "Quantity", "UnitPriceCents", "VariantId")
+      VALUES (@p7, @p8, @p9, @p10)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (DbType = Int32), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "OrderItems" ("OrderId", "Quantity", "UnitPriceCents", "VariantId")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Int32), @p2='?' (DbType = Int32), @p3='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "OrderItems" ("OrderId", "Quantity", "UnitPriceCents", "VariantId")
+      VALUES (@p0, @p1, @p2, @p3)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?' (Size = 4), @p5='?' (Size = 59), @p6='?' (Size = 11), @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (Size = 26), @p10='?' (DbType = Int32), @p11='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Events" ("ConvocationsSent", "CreatedAt", "CreatedById", "EndAt", "HomeAway", "Notes", "Opponent", "StartAt", "TeamId", "Title", "Type", "VenueId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?' (Size = 4), @p5='?' (Size = 54), @p6='?' (Size = 15), @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (Size = 30), @p10='?' (DbType = Int32), @p11='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Events" ("ConvocationsSent", "CreatedAt", "CreatedById", "EndAt", "HomeAway", "Notes", "Opponent", "StartAt", "TeamId", "Title", "Type", "VenueId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Boolean), @p1='?' (DbType = DateTime), @p2='?' (DbType = Int32), @p3='?' (DbType = DateTime), @p4='?', @p5='?', @p6='?', @p7='?' (DbType = DateTime), @p8='?' (DbType = Int32), @p9='?' (Size = 27), @p10='?' (DbType = Int32), @p11='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Events" ("ConvocationsSent", "CreatedAt", "CreatedById", "EndAt", "HomeAway", "Notes", "Opponent", "StartAt", "TeamId", "Title", "Type", "VenueId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6, @p7, @p8, @p9, @p10, @p11)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Boolean), @p2='?' (DbType = Int32), @p3='?' (DbType = Boolean), @p4='?' (DbType = DateTime), @p5='?' (DbType = Int32), @p6='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Attendances" ("AthleteId", "Convoked", "EventId", "Present", "RespondedAt", "Rsvp", "RsvpNote")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (DbType = Boolean), @p2='?' (DbType = Int32), @p3='?' (DbType = Boolean), @p4='?' (DbType = DateTime), @p5='?' (DbType = Int32), @p6='?'], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Attendances" ("AthleteId", "Convoked", "EventId", "Present", "RespondedAt", "Rsvp", "RsvpNote")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5, @p6)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 76), @p1='?' (DbType = DateTime), @p2='?' (DbType = Boolean), @p3='?' (Size = 9), @p4='?' (Size = 40), @p5='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Notifications" ("Body", "CreatedAt", "IsRead", "Link", "Title", "UserId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (Size = 60), @p1='?' (DbType = DateTime), @p2='?' (DbType = Boolean), @p3='?' (Size = 9), @p4='?' (Size = 24), @p5='?' (DbType = Int32)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Notifications" ("Body", "CreatedAt", "IsRead", "Link", "Title", "UserId")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (Size = 182), @p2='?' (DbType = DateTime), @p3='?' (DbType = Boolean), @p4='?' (DbType = Int32), @p5='?' (Size = 44)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Posts" ("AuthorId", "Body", "CreatedAt", "Pinned", "TeamId", "Title")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (Size = 157), @p2='?' (DbType = DateTime), @p3='?' (DbType = Boolean), @p4='?' (DbType = Int32), @p5='?' (Size = 27)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Posts" ("AuthorId", "Body", "CreatedAt", "Pinned", "TeamId", "Title")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5)
+      RETURNING "Id";
+info: Microsoft.EntityFrameworkCore.Database.Command[20101]
+      Executed DbCommand (0ms) [Parameters=[@p0='?' (DbType = Int32), @p1='?' (Size = 142), @p2='?' (DbType = DateTime), @p3='?' (DbType = Boolean), @p4='?' (DbType = Int32), @p5='?' (Size = 43)], CommandType='Text', CommandTimeout='30']
+      INSERT INTO "Posts" ("AuthorId", "Body", "CreatedAt", "Pinned", "TeamId", "Title")
+      VALUES (@p0, @p1, @p2, @p3, @p4, @p5)
+      RETURNING "Id";
+info: Microsoft.Hosting.Lifetime[14]
+      Now listening on: http://127.0.0.1:5291
+info: Microsoft.Hosting.Lifetime[0]
+      Application started. Press Ctrl+C to shut down.
+info: Microsoft.Hosting.Lifetime[0]
+      Hosting environment: Production
+info: Microsoft.Hosting.Lifetime[0]
+      Content root path: /tmp/claude-1000/s/041169714007/scratchpad/gh/TeamCore
+info: Microsoft.Hosting.Lifetime[0]
+      Application is shutting down...

@@ -1,0 +1,518 @@
+@using System.Security.Claims
+@using TeamCore.Models
+@{
+    ViewData["Title"] = "Dashboard";
+    Layout = "_Layout";
+    var role = ViewBag.Role as string ?? "Member";
+    var userFullName = User.FindFirst("FullName")?.Value ?? "Utente";
+}
+
+<!-- Dynamics Command Ribbon Bar -->
+<div class="dynamics-command-bar">
+    <div class="d-flex align-items-center gap-3">
+        <div class="rounded-circle d-flex align-items-center justify-content-center text-white shadow-sm" style="width: 40px; height: 40px; background: linear-gradient(135deg, var(--tc-navy), var(--tc-blue));">
+            <i class="bi bi-speedometer2 fs-6"></i>
+        </div>
+        <div>
+            <h1 class="h6 mb-0 fw-bold text-dark">Benvenuto in TeamCore, @userFullName</h1>
+            <span class="badge bg-light text-secondary border mt-1" style="font-size: 11px;">Stagione 2026/2027 • Settore Pallavolo TC</span>
+        </div>
+    </div>
+
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        @if (role == "Admin" || role == "Member")
+        {
+            <a asp-controller="Athletes" asp-action="Enroll" class="dynamics-btn-command dynamics-btn-command-primary">
+                <i class="bi bi-person-plus-fill"></i>
+                <span>Nuovo Tesseramento</span>
+            </a>
+        }
+        @if (role == "Admin" || role == "Treasurer")
+        {
+            <form asp-action="RunReminders" method="post" class="d-inline m-0">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="dynamics-btn-command dynamics-btn-command-amaranto">
+                    <i class="bi bi-bell-fill"></i>
+                    <span>Invia Solleciti Quote</span>
+                </button>
+            </form>
+        }
+        <a asp-action="Index" class="dynamics-btn-command">
+            <i class="bi bi-arrow-clockwise"></i>
+            <span>Aggiorna</span>
+        </a>
+    </div>
+</div>
+
+<div class="container-fluid p-4">
+    <!-- Hero Modalità Campo & Mobile (Visibile solo su Smartphone e Tablet) -->
+    <div class="d-block d-lg-none mb-4">
+        @if (role == "Coach")
+        {
+            <div class="mobile-field-hero">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="badge bg-warning text-dark"><i class="bi bi-whistle-fill me-1"></i> MODALITÀ CAMPO • COACH</span>
+                    <span class="small text-white-50">Oggi @DateTime.Today.ToString("dd/MM/yyyy")</span>
+                </div>
+                <h4 class="fw-bold mb-1">Allenamenti & Partite</h4>
+                <p class="small text-white-50 mb-3">Compilazione rapida presenze e convocazioni sul campo per le tue squadre.</p>
+
+                <div class="d-grid gap-2">
+                    <a asp-controller="Attendance" asp-action="Index" class="mobile-quick-btn bg-success text-white">
+                        <i class="bi bi-clipboard-check fs-5"></i>
+                        <span>Prendi Presenze sul Campo</span>
+                    </a>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <a asp-controller="Calendar" asp-action="Index" class="btn btn-sm btn-outline-light w-100 py-2 d-flex align-items-center justify-content-center gap-1">
+                                <i class="bi bi-calendar-event"></i> Convocazioni
+                            </a>
+                        </div>
+                        <div class="col-6">
+                            <a asp-controller="Posts" asp-action="Index" class="btn btn-sm btn-outline-light w-100 py-2 d-flex align-items-center justify-content-center gap-1">
+                                <i class="bi bi-megaphone"></i> Bacheca
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else if (role == "Member")
+        {
+            <div class="mobile-field-hero">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="badge bg-danger" style="background-color: var(--tc-amaranto) !important;"><i class="bi bi-person-badge-fill me-1"></i> AREA ATLETA & FAMIGLIA</span>
+                    <span class="small text-white-50">Stagione 2026/27</span>
+                </div>
+                <h4 class="fw-bold mb-1">Prossimo Impegno Sportivo</h4>
+
+                @if (ViewBag.UpcomingEvents is List<Event> mobileEvents && mobileEvents.Any())
+                {
+                    var nextEv = mobileEvents.First();
+                    <div class="bg-white bg-opacity-10 p-3 rounded-3 mb-3 border border-white border-opacity-15">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="badge @(nextEv.Type == EventType.Match ? "bg-warning text-dark" : "bg-primary")" style="@(nextEv.Type == EventType.Match ? "" : "background-color: var(--tc-blue) !important;")">
+                                @(nextEv.Type == EventType.Match ? "PARTITA" : "ALLENAMENTO")
+                            </span>
+                            <span class="small text-white-50">@nextEv.StartAt.ToString("ddd dd/MM ore HH:mm")</span>
+                        </div>
+                        <div class="fw-bold fs-6 text-white">@nextEv.Title</div>
+                        <div class="small text-white-50 mt-1">
+                            <i class="bi bi-geo-alt-fill text-danger me-1"></i> @(nextEv.Venue?.Name ?? "Palazzetto dello Sport")
+                        </div>
+                    </div>
+                }
+
+                <div class="d-grid gap-2">
+                    <a asp-controller="Calendar" asp-action="Index" class="mobile-quick-btn text-white" style="background-color: var(--tc-amaranto);">
+                        <i class="bi bi-calendar-check fs-5"></i>
+                        <span>Conferma Presenze / Gare</span>
+                    </a>
+                    <div class="row g-2">
+                        <div class="col-6">
+                            <a asp-controller="Payments" asp-action="Index" class="btn btn-sm btn-outline-light w-100 py-2 d-flex align-items-center justify-content-center gap-1">
+                                <i class="bi bi-credit-card"></i> Le Mie Quote
+                            </a>
+                        </div>
+                        <div class="col-6">
+                            <a asp-controller="Shop" asp-action="Index" class="btn btn-sm btn-outline-light w-100 py-2 d-flex align-items-center justify-content-center gap-1">
+                                <i class="bi bi-bag"></i> Vetrina Divise
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="mobile-field-hero">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="badge bg-warning text-dark"><i class="bi bi-speedometer2 me-1"></i> VISTA SINTETICA DIRIGENTE</span>
+                    <span class="small text-white-50">@DateTime.Today.ToString("dddd dd MMMM")</span>
+                </div>
+                <h4 class="fw-bold mb-1">Panoramica TC in Mobilità</h4>
+                <p class="small text-white-50 mb-3">Controllo rapido attività sportive, presenze e atleti sul campo.</p>
+
+                <div class="row g-2">
+                    <div class="col-6">
+                        <a asp-controller="Athletes" asp-action="Index" class="mobile-quick-btn bg-white text-dark">
+                            <i class="bi bi-people-fill text-primary"></i>
+                            <span>Atleti & Visite</span>
+                        </a>
+                    </div>
+                    <div class="col-6">
+                        <a asp-controller="Calendar" asp-action="Index" class="mobile-quick-btn bg-white text-dark">
+                            <i class="bi bi-calendar-event text-danger"></i>
+                            <span>Gare & Campi</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- 1. Dynamics Executive Metric KPI Tiles -->
+    <div class="row g-3 mb-4">
+        @if (role == "Admin" || role == "Director")
+        {
+            <div class="col-sm-6 col-lg-3">
+                <div class="dynamics-metric-tile">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Atleti Tesserati Attivi</div>
+                            <div class="dynamics-tile-value text-primary">@ViewBag.ActiveAthletesCount</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary" style="width: 42px; height: 42px;">
+                            <i class="bi bi-people-fill fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">Settore Pallavolo TC</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="dynamics-metric-tile emerald">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Squadre & Roster</div>
+                            <div class="dynamics-tile-value text-success">@ViewBag.TeamsCount</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center bg-success bg-opacity-10 text-success" style="width: 42px; height: 42px;">
+                            <i class="bi bi-calendar-check-fill fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">Stagione Attiva 2026/2027</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="dynamics-metric-tile amber">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Iscrizioni in Attesa</div>
+                            <div class="dynamics-tile-value text-warning" style="color: #B06000 !important;">@ViewBag.PendingEnrollmentsCount</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center bg-warning bg-opacity-10 text-warning" style="width: 42px; height: 42px;">
+                            <i class="bi bi-clock-history fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">Da verificare in segreteria</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="dynamics-metric-tile amaranto">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Visite Mediche in Scadenza</div>
+                            <div class="dynamics-tile-value text-danger" style="color: var(--tc-amaranto) !important;">
+                                @(((List<Athlete>)ViewBag.ExpiringCerts)?.Count ?? 0)
+                            </div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center text-danger" style="width: 42px; height: 42px; background-color: var(--tc-amaranto-light); color: var(--tc-amaranto) !important;">
+                            <i class="bi bi-heart-pulse-fill fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">Entro i prossimi 30 giorni</div>
+                </div>
+            </div>
+        }
+
+        @if (role == "Admin" || role == "Treasurer")
+        {
+            <div class="col-sm-6 col-lg-3">
+                <div class="dynamics-metric-tile emerald">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Totale Incassato</div>
+                            <div class="dynamics-tile-value text-success">€ @(((int)(ViewBag.TotalCollected ?? 0) / 100.0).ToString("N2"))</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center bg-success bg-opacity-10 text-success" style="width: 42px; height: 42px;">
+                            <i class="bi bi-cash-stack fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">Quote saldate & materiale</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="dynamics-metric-tile">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Quote in Scadenza</div>
+                            <div class="dynamics-tile-value text-primary">€ @(((int)(ViewBag.TotalPending ?? 0) / 100.0).ToString("N2"))</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary" style="width: 42px; height: 42px;">
+                            <i class="bi bi-calendar-x fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">Rate stagionali aperte</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="dynamics-metric-tile amaranto">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Quote Insolute / Scadute</div>
+                            <div class="dynamics-tile-value text-danger" style="color: var(--tc-amaranto) !important;">€ @(((int)(ViewBag.TotalOverdue ?? 0) / 100.0).ToString("N2"))</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center text-danger" style="width: 42px; height: 42px; background-color: var(--tc-amaranto-light); color: var(--tc-amaranto) !important;">
+                            <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">@ViewBag.OverdueCount rate oltre la data limite</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="dynamics-metric-tile amber">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Ordini Vetrina da Evadere</div>
+                            <div class="dynamics-tile-value text-warning" style="color: #B06000 !important;">@ViewBag.OrdersToProcess</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center bg-warning bg-opacity-10 text-warning" style="width: 42px; height: 42px;">
+                            <i class="bi bi-box-seam-fill fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">Divise e materiale sportivo</div>
+                </div>
+            </div>
+        }
+
+        @if (role == "Coach")
+        {
+            <div class="col-sm-6 col-lg-4">
+                <div class="dynamics-metric-tile">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Le Mie Squadre</div>
+                            <div class="dynamics-tile-value text-primary">@ViewBag.CoachedAthletesCount atleti</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary" style="width: 42px; height: 42px;">
+                            <i class="bi bi-people-fill fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">Nei roster a me assegnati</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="dynamics-metric-tile amber">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Convocazioni in Attesa RSVP</div>
+                            <div class="dynamics-tile-value text-warning" style="color: #B06000 !important;">@ViewBag.PendingRsvps</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center bg-warning bg-opacity-10 text-warning" style="width: 42px; height: 42px;">
+                            <i class="bi bi-person-lines-fill fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">Risposte atleti per prossime gare</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="dynamics-metric-tile emerald">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Stato Quote Squadra</div>
+                            <div class="dynamics-tile-value text-success">Sola Lettura</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center bg-success bg-opacity-10 text-success" style="width: 42px; height: 42px;">
+                            <i class="bi bi-shield-check fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">Visibile nella scheda squadra</div>
+                </div>
+            </div>
+        }
+
+        @if (role == "Member")
+        {
+            var openCharges = (List<Charge>)ViewBag.OpenCharges;
+            var sumOpen = openCharges?.Sum(c => c.AmountCents) ?? 0;
+            var myAthletes = (List<Athlete>)ViewBag.MyAthletes;
+            var convos = (List<Attendance>)ViewBag.ConvocationsToRsvp;
+
+            <div class="col-sm-6 col-lg-4">
+                <div class="dynamics-metric-tile amaranto">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Quote da Saldare</div>
+                            <div class="dynamics-tile-value text-danger" style="color: var(--tc-amaranto) !important;">€ @((sumOpen / 100.0).ToString("N2"))</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center text-danger" style="width: 42px; height: 42px; background-color: var(--tc-amaranto-light); color: var(--tc-amaranto) !important;">
+                            <i class="bi bi-credit-card-2-front-fill fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">@(openCharges?.Count ?? 0) rate aperte • <a asp-controller="Payments" asp-action="Index" class="fw-bold text-danger text-decoration-none">Paga online &rarr;</a></div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="dynamics-metric-tile">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Convocazioni Partite</div>
+                            <div class="dynamics-tile-value text-primary">@(convos?.Count ?? 0)</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary" style="width: 42px; height: 42px;">
+                            <i class="bi bi-calendar-check-fill fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">Gare in programma con presenza richiesta</div>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-4">
+                <div class="dynamics-metric-tile emerald">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <div class="dynamics-tile-label">Atleti Iscritti a Carico</div>
+                            <div class="dynamics-tile-value text-success">@(myAthletes?.Count ?? 0)</div>
+                        </div>
+                        <div class="rounded-3 p-2 d-flex align-items-center justify-content-center bg-success bg-opacity-10 text-success" style="width: 42px; height: 42px;">
+                            <i class="bi bi-person-check-fill fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-top text-muted small">Tesseramento attivo 2026/2027</div>
+                </div>
+            </div>
+        }
+    </div>
+
+    <!-- 2. Banner Convocazioni Immediate per Atleta/Genitore -->
+    @if (role == "Member" && ((List<Attendance>)ViewBag.ConvocationsToRsvp)?.Any(a => a.Rsvp == RsvpStatus.Pending) == true)
+    {
+        var pendingConvos = ((List<Attendance>)ViewBag.ConvocationsToRsvp).Where(a => a.Rsvp == RsvpStatus.Pending).ToList();
+        <div class="dynamics-card p-3 mb-4 border-start border-4 border-danger" style="background-color: var(--tc-amaranto-light); border-left-color: var(--tc-amaranto) !important;">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="fw-bold text-dark small text-uppercase">
+                    <i class="bi bi-bell-fill text-danger me-1"></i> Nuove Convocazioni Partite Ricevute!
+                </div>
+                <span class="small text-muted">Conferma o comunica l'assenza in tempo reale:</span>
+            </div>
+            <div class="list-group list-group-flush bg-transparent">
+                @foreach (var c in pendingConvos)
+                {
+                    <div class="list-group-item bg-transparent d-flex flex-wrap align-items-center justify-content-between gap-2 px-0 py-2 border-secondary border-opacity-10 small">
+                        <div>
+                            <strong class="text-primary">@c.Athlete.FullName</strong> è convocato per: <strong>@c.Event.Title</strong>
+                            <div class="text-muted" style="font-size: 11px;">
+                                <i class="bi bi-clock me-1"></i> @c.Event.StartAt.ToString("ddd dd/MM/yyyy HH:mm") presso @(c.Event.Venue?.Name ?? "Palazzetto dello Sport")
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <form asp-action="Rsvp" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="eventId" value="@c.EventId" />
+                                <input type="hidden" name="athleteId" value="@c.AthleteId" />
+                                <input type="hidden" name="rsvp" value="Confirmed" />
+                                <button type="submit" class="btn btn-sm btn-success py-1 px-3 fw-bold" style="font-size: 11px;">
+                                    <i class="bi bi-check-lg me-1"></i> Confermo Presenza
+                                </button>
+                            </form>
+                            <form asp-action="Rsvp" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="eventId" value="@c.EventId" />
+                                <input type="hidden" name="athleteId" value="@c.AthleteId" />
+                                <input type="hidden" name="rsvp" value="Declined" />
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-1 px-2" style="font-size: 11px;">
+                                    Assente
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- 3. Two-Column Dynamics Layout: Agenda Gare vs Bacheca Notizie -->
+    <div class="row g-4">
+        <!-- Prossimi Eventi & Partite -->
+        <div class="col-lg-6">
+            <div class="dynamics-card p-4 h-100">
+                <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle p-2 d-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary" style="width: 32px; height: 32px;">
+                            <i class="bi bi-calendar3 fs-6"></i>
+                        </div>
+                        <h2 class="h6 mb-0 fw-bold text-dark text-uppercase" style="font-size: 13px; letter-spacing: 0.5px;">Agenda Gare & Allenamenti</h2>
+                    </div>
+                    <a asp-controller="Calendar" asp-action="Index" class="btn btn-sm btn-link text-primary text-decoration-none fw-semibold p-0">
+                        Vedi tutti &rarr;
+                    </a>
+                </div>
+
+                <div class="d-flex flex-column gap-2">
+                    @if (ViewBag.UpcomingEvents is List<Event> events && events.Any())
+                    {
+                        foreach (var ev in events)
+                        {
+                            var isMatch = ev.Type == EventType.Match || ev.Type == EventType.Friendly;
+                            <div class="p-3 rounded-3 border bg-light bg-opacity-50">
+                                <div class="d-flex align-items-center justify-content-between mb-2">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge @(isMatch ? "bg-danger" : "bg-primary") px-2 py-1" style="font-size: 10px; @(isMatch ? "background-color: var(--tc-amaranto) !important;" : "")">
+                                            @(isMatch ? "PARTITA" : "ALLENAMENTO")
+                                        </span>
+                                        <span class="fw-bold text-dark" style="font-size: 13.5px;">@ev.Title</span>
+                                    </div>
+                                    <span class="badge bg-white text-secondary border px-2 py-1" style="font-size: 11px;">@(ev.Team?.Name ?? "Polisportiva")</span>
+                                </div>
+                                <div class="d-flex flex-wrap align-items-center gap-3 text-muted" style="font-size: 12px;">
+                                    <span><i class="bi bi-calendar-event me-1 text-secondary"></i>@ev.StartAt.ToString("ddd dd/MM/yyyy HH:mm")</span>
+                                    <span><i class="bi bi-geo-alt me-1 text-danger"></i>@(ev.Venue?.Name ?? "Palazzetto dello Sport")</span>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center text-muted py-5 small">Nessun evento in programma nelle prossime ore.</div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Bacheca Ufficiale & Notizie -->
+        <div class="col-lg-6">
+            <div class="dynamics-card p-4 h-100">
+                <div class="d-flex align-items-center justify-content-between pb-3 mb-3 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle p-2 d-flex align-items-center justify-content-center text-danger" style="width: 32px; height: 32px; background-color: var(--tc-amaranto-light); color: var(--tc-amaranto) !important;">
+                            <i class="bi bi-megaphone-fill fs-6"></i>
+                        </div>
+                        <h2 class="h6 mb-0 fw-bold text-dark text-uppercase" style="font-size: 13px; letter-spacing: 0.5px;">Bacheca Ufficiale & Annunci</h2>
+                    </div>
+                    <a asp-controller="Posts" asp-action="Index" class="btn btn-sm btn-link text-primary text-decoration-none fw-semibold p-0">
+                        Tutte le notizie &rarr;
+                    </a>
+                </div>
+
+                <div class="d-flex flex-column gap-2">
+                    @if (ViewBag.LatestPosts is List<Post> posts && posts.Any())
+                    {
+                        foreach (var post in posts)
+                        {
+                            <div class="p-3 rounded-3 border @(post.Pinned ? "border-warning border-opacity-75 bg-warning bg-opacity-10" : "bg-light bg-opacity-50")">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <div class="d-flex align-items-center gap-2">
+                                        @if (post.Pinned)
+                                        {
+                                            <span class="badge bg-warning text-dark px-2 py-1" style="font-size: 9px;"><i class="bi bi-pin-fill"></i> IN EVIDENZA</span>
+                                        }
+                                        <span class="fw-bold text-dark" style="font-size: 13.5px;">@post.Title</span>
+                                    </div>
+                                    <span class="text-muted" style="font-size: 11px;">@post.CreatedAt.ToString("dd/MM/yyyy")</span>
+                                </div>
+                                <p class="text-secondary mb-2 text-truncate" style="font-size: 12.5px;">@post.Body</p>
+                                <div class="d-flex align-items-center gap-2 text-muted" style="font-size: 11px;">
+                                    <span class="badge bg-white text-dark border">@(post.Team?.Name ?? "Bacheca Centrale")</span>
+                                    <span>• Di <strong>@post.Author.FullName</strong></span>
+                                </div>
+                            </div>
+                        }
+                    }
+                    else
+                    {
+                        <div class="text-center text-muted py-5 small">Nessun annuncio recente in bacheca.</div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

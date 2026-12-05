@@ -1,0 +1,350 @@
+@using System.Security.Claims
+@using TeamCore.Models
+@inject Microsoft.Extensions.DependencyInjection.IServiceScopeFactory ScopeFactory
+@{
+    var userEmail = User.Identity?.Name;
+    var userRole = User.FindFirst(ClaimTypes.Role)?.Value ?? "Member";
+    var userFullName = User.FindFirst("FullName")?.Value ?? "Utente";
+    var unreadCount = 0;
+    try
+    {
+        var userIdStr = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (int.TryParse(userIdStr, out int uid))
+        {
+            using var scope = ScopeFactory.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<TeamCore.Data.TeamCoreDbContext>();
+            unreadCount = db.Notifications.Count(n => n.UserId == uid && !n.IsRead);
+        }
+    }
+    catch { }
+    var currentCtrl = ViewContext.RouteData.Values["controller"]?.ToString();
+    var isStaff = userRole == "Admin" || userRole == "Director" || userRole == "Treasurer";
+}
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>@ViewData["Title"] - TeamCore | Polisportiva Esempio</title>
+    <!-- Favicon & Icons -->
+    <link rel="icon" type="image/x-icon" href="~/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="~/img/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="~/img/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="~/img/apple-touch-icon.png" />
+    <meta name="theme-color" content="#0B2545" />
+
+    <!-- Bootstrap 5 CSS -->
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- TeamCore Theme Styles -->
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <!-- Header Superiore (Desktop & Mobile) -->
+        <header class="app-header">
+            <div class="d-flex align-items-center gap-2">
+                <!-- Hamburger per aprire il drawer su smartphone/tablet -->
+                <button class="btn btn-link text-white p-1 d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-controls="mobileSidebar" title="Menù">
+                    <i class="bi bi-list fs-3"></i>
+                </button>
+
+                <a asp-controller="Dashboard" asp-action="Index" class="app-brand text-decoration-none">
+                    <img src="~/img/teamcore-emblem.svg" alt="TeamCore Emblem" class="me-2" style="width: 38px; height: 38px; object-fit: contain; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));" />
+                    <div class="d-flex flex-column" style="line-height: 1.1;">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fw-bold fs-6 text-white">TeamCore</span>
+                            <span class="badge bg-danger" style="background-color: var(--tc-amaranto) !important; font-size: 9px;">PALLAVOLO</span>
+                        </div>
+                        <span class="text-white-50 d-none d-sm-inline" style="font-size: 11px;">Polisportiva Esempio S.S.D.</span>
+                    </div>
+                </a>
+                <div class="d-none d-xl-flex align-items-center ps-3 border-start border-white border-opacity-25 text-white small">
+                    <span class="badge bg-success rounded-pill px-2 py-1 me-1" style="font-size: 10px;">Attiva</span>
+                    <span style="font-size: 12px;">Stagione 2026/2027</span>
+                </div>
+            </div>
+
+            <!-- Centro Notifiche, Indicatore Campo & Profilo Utente -->
+            <div class="d-flex align-items-center gap-2 gap-sm-3">
+                <span class="badge bg-warning text-dark d-none d-md-inline-flex d-lg-none align-items-center gap-1" style="font-size: 10.5px;">
+                    <i class="bi bi-phone"></i> Tablet / Campo
+                </span>
+
+                <a asp-controller="Notifications" asp-action="Index" class="btn btn-link text-white position-relative p-1 text-decoration-none" title="Centro Notifiche">
+                    <i class="bi bi-bell fs-5"></i>
+                    @if (unreadCount > 0)
+                    {
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 10px;">
+                            @(unreadCount > 9 ? "9+" : unreadCount.ToString())
+                        </span>
+                    }
+                </a>
+
+                <div class="dropdown">
+                    <button class="btn btn-link text-white text-decoration-none dropdown-toggle d-flex align-items-center gap-2 p-1" type="button" data-bs-toggle="dropdown">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow-sm" style="width: 32px; height: 32px; background: linear-gradient(135deg, var(--tc-amaranto), var(--tc-blue)); font-size: 12px;">
+                            @(userFullName.Length >= 2 ? userFullName.Substring(0, 2).ToUpper() : "TC")
+                        </div>
+                        <div class="d-none d-lg-flex flex-column text-start" style="line-height: 1.1;">
+                            <span class="fw-semibold text-white" style="font-size: 13px;">@userFullName</span>
+                            <span class="text-white-50" style="font-size: 10px;">Ruolo: @userRole</span>
+                        </div>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0" style="font-size: 13px; min-width: 220px;">
+                        <li class="px-3 py-2 border-bottom">
+                            <div class="fw-bold text-dark">@userFullName</div>
+                            <div class="text-muted small">@userEmail</div>
+                            <span class="badge bg-primary mt-1" style="background-color: var(--tc-blue) !important; font-size: 10px;">@userRole</span>
+                        </li>
+                        <li><a class="dropdown-item py-2" asp-controller="Posts" asp-action="Index"><i class="bi bi-megaphone me-2 text-primary"></i>Bacheca Ufficiale</a></li>
+                        <li><a class="dropdown-item py-2" asp-controller="Settings" asp-action="Index"><i class="bi bi-sliders me-2 text-secondary"></i>Configurazioni</a></li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="dropdown-item text-danger py-2"><i class="bi bi-box-arrow-right me-2"></i>Disconnetti</button>
+                            </form>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </header>
+
+        <!-- Struttura con Sidebar Desktop e Contenuto -->
+        <div class="app-workspace">
+            <!-- Sidebar Desktop (fissa su schermi >= 992px) -->
+            <aside class="app-sidebar d-none d-lg-flex">
+                <div class="overflow-y-auto flex-grow-1 py-2">
+                    <div class="app-sidebar-group">Attività Sportiva</div>
+                    <a asp-controller="Dashboard" asp-action="Index" class="app-nav-link @(currentCtrl == "Dashboard" ? "active" : "")">
+                        <i class="bi bi-speedometer2"></i> Dashboard
+                    </a>
+                    <a asp-controller="Calendar" asp-action="Index" class="app-nav-link @(currentCtrl == "Calendar" ? "active" : "")">
+                        <i class="bi bi-calendar-event"></i> Calendario Gare
+                    </a>
+                    @if (userRole == "Admin" || userRole == "Director" || userRole == "Coach")
+                    {
+                        <a asp-controller="Attendance" asp-action="Index" class="app-nav-link @(currentCtrl == "Attendance" ? "active" : "")">
+                            <i class="bi bi-clipboard-check"></i> Registro Presenze
+                        </a>
+                    }
+                    <a asp-controller="Posts" asp-action="Index" class="app-nav-link @(currentCtrl == "Posts" ? "active" : "")">
+                        <i class="bi bi-chat-left-text"></i> Bacheca Notizie
+                    </a>
+
+                    <div class="app-sidebar-group mt-3">Finanze & Negozio</div>
+                    @if (userRole != "Director")
+                    {
+                        <a asp-controller="Payments" asp-action="Index" class="app-nav-link @(currentCtrl == "Payments" ? "active" : "")">
+                            <i class="bi bi-credit-card"></i> Quote & Pagamenti
+                        </a>
+                    }
+                    <a asp-controller="Shop" asp-action="Index" class="app-nav-link @(currentCtrl == "Shop" ? "active" : "")">
+                        <i class="bi bi-bag"></i> Vetrina Materiale
+                    </a>
+                    <a asp-controller="Orders" asp-action="Index" class="app-nav-link @(currentCtrl == "Orders" ? "active" : "")">
+                        <i class="bi bi-box-seam"></i> Ordini & Magazzino
+                    </a>
+
+                    <!-- Sezione Anagrafiche -->
+                    <div class="app-sidebar-group mt-3">Gestione Anagrafiche</div>
+                    <a asp-controller="Athletes" asp-action="Index" class="app-nav-link @(currentCtrl == "Athletes" ? "active" : "")">
+                        <i class="bi bi-person-lines-fill"></i> Anagrafica Atleti
+                    </a>
+                    <a asp-controller="Teams" asp-action="Index" class="app-nav-link @(currentCtrl == "Teams" ? "active" : "")">
+                        <i class="bi bi-people"></i> Anagrafica Squadre
+                    </a>
+                    @if (isStaff)
+                    {
+                        <a asp-controller="Settings" asp-action="Index" class="app-nav-link @(currentCtrl == "Settings" ? "active" : "")">
+                            <i class="bi bi-geo-alt"></i> Impianti & Parametri
+                        </a>
+                    }
+                    @if (userRole == "Admin" || userRole == "Director")
+                    {
+                        <a asp-controller="Users" asp-action="Index" class="app-nav-link @(currentCtrl == "Users" ? "active" : "")">
+                            <i class="bi bi-shield-lock"></i> Utenti & Ruoli
+                        </a>
+                    }
+                    @if (userRole == "Admin")
+                    {
+                        <a asp-controller="Audit" asp-action="Index" class="app-nav-link @(currentCtrl == "Audit" ? "active" : "")">
+                            <i class="bi bi-journal-text"></i> Audit Log Sicurezza
+                        </a>
+                    }
+                </div>
+
+                <!-- Footer Sidebar Desktop -->
+                <div class="p-3 border-top border-white border-opacity-10 small text-center text-secondary" style="font-size: 11px;">
+                    TeamCore 2026
+                </div>
+            </aside>
+
+            <!-- Offcanvas Mobile / Tablet Drawer -->
+            <div class="offcanvas offcanvas-start bg-dark text-white border-0" tabindex="-1" id="mobileSidebar" style="background-color: var(--app-sidebar) !important; width: 285px; z-index: 1050;">
+                <div class="offcanvas-header border-bottom border-white border-opacity-10 py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <img src="~/img/teamcore-emblem.svg" alt="TeamCore Emblem" style="width: 36px; height: 36px; object-fit: contain;" />
+                        <div>
+                            <div class="fw-bold fs-6 text-white">TeamCore Volley</div>
+                            <div class="text-white-50 small" style="font-size: 11px;">Polisportiva Esempio</div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+                </div>
+                <div class="offcanvas-body p-0 d-flex flex-column justify-content-between">
+                    <div class="overflow-y-auto py-2">
+                        <!-- Profilo Utente Rapido -->
+                        <div class="px-3 py-2 mx-3 my-2 rounded bg-white bg-opacity-10 d-flex align-items-center gap-2">
+                            <div class="rounded-circle d-flex align-items-center justify-content-center text-white fw-bold shadow-sm" style="width: 32px; height: 32px; background: linear-gradient(135deg, var(--tc-amaranto), var(--tc-blue)); font-size: 12px;">
+                                @(userFullName.Length >= 2 ? userFullName.Substring(0, 2).ToUpper() : "TC")
+                            </div>
+                            <div class="overflow-hidden">
+                                <div class="fw-bold text-white small text-truncate">@userFullName</div>
+                                <span class="badge bg-danger" style="background-color: var(--tc-amaranto) !important; font-size: 9px;">@userRole</span>
+                            </div>
+                        </div>
+
+                        <div class="app-sidebar-group">Attività Sportiva</div>
+                        <a asp-controller="Dashboard" asp-action="Index" class="app-nav-link @(currentCtrl == "Dashboard" ? "active" : "")">
+                            <i class="bi bi-speedometer2"></i> Dashboard
+                        </a>
+                        <a asp-controller="Calendar" asp-action="Index" class="app-nav-link @(currentCtrl == "Calendar" ? "active" : "")">
+                            <i class="bi bi-calendar-event"></i> Calendario Gare
+                        </a>
+                        @if (userRole == "Admin" || userRole == "Director" || userRole == "Coach")
+                        {
+                            <a asp-controller="Attendance" asp-action="Index" class="app-nav-link @(currentCtrl == "Attendance" ? "active" : "")">
+                                <i class="bi bi-clipboard-check"></i> Registro Presenze
+                            </a>
+                        }
+                        <a asp-controller="Posts" asp-action="Index" class="app-nav-link @(currentCtrl == "Posts" ? "active" : "")">
+                            <i class="bi bi-chat-left-text"></i> Bacheca Notizie
+                        </a>
+
+                        <div class="app-sidebar-group mt-3">Finanze & Negozio</div>
+                        @if (userRole != "Director")
+                        {
+                            <a asp-controller="Payments" asp-action="Index" class="app-nav-link @(currentCtrl == "Payments" ? "active" : "")">
+                                <i class="bi bi-credit-card"></i> Quote & Pagamenti
+                            </a>
+                        }
+                        <a asp-controller="Shop" asp-action="Index" class="app-nav-link @(currentCtrl == "Shop" ? "active" : "")">
+                            <i class="bi bi-bag"></i> Vetrina Materiale
+                        </a>
+                        <a asp-controller="Orders" asp-action="Index" class="app-nav-link @(currentCtrl == "Orders" ? "active" : "")">
+                            <i class="bi bi-box-seam"></i> Ordini & Magazzino
+                        </a>
+
+                        <div class="app-sidebar-group mt-3">Gestione Anagrafiche</div>
+                        <a asp-controller="Athletes" asp-action="Index" class="app-nav-link @(currentCtrl == "Athletes" ? "active" : "")">
+                            <i class="bi bi-person-lines-fill"></i> Anagrafica Atleti
+                        </a>
+                        <a asp-controller="Teams" asp-action="Index" class="app-nav-link @(currentCtrl == "Teams" ? "active" : "")">
+                            <i class="bi bi-people"></i> Anagrafica Squadre
+                        </a>
+                        @if (isStaff)
+                        {
+                            <a asp-controller="Settings" asp-action="Index" class="app-nav-link @(currentCtrl == "Settings" ? "active" : "")">
+                                <i class="bi bi-geo-alt"></i> Impianti & Parametri
+                            </a>
+                        }
+                        @if (userRole == "Admin" || userRole == "Director")
+                        {
+                            <a asp-controller="Users" asp-action="Index" class="app-nav-link @(currentCtrl == "Users" ? "active" : "")">
+                                <i class="bi bi-shield-lock"></i> Utenti & Ruoli
+                            </a>
+                        }
+                        @if (userRole == "Admin")
+                        {
+                            <a asp-controller="Audit" asp-action="Index" class="app-nav-link @(currentCtrl == "Audit" ? "active" : "")">
+                                <i class="bi bi-journal-text"></i> Audit Log Sicurezza
+                            </a>
+                        }
+                    </div>
+
+                    <!-- Disconnessione Rapida Drawer -->
+                    <div class="p-3 border-top border-white border-opacity-10">
+                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-outline-danger w-100 btn-sm d-flex align-items-center justify-content-center gap-2">
+                                <i class="bi bi-box-arrow-right"></i> Disconnetti
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Canvas Contenuti -->
+            <main role="main" class="app-main">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show m-3 mb-0 py-3 shadow-sm border-0 d-flex align-items-center" role="alert">
+                        <i class="bi bi-check-circle-fill fs-5 me-2 text-success"></i>
+                        <div>@TempData["SuccessMessage"]</div>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show m-3 mb-0 py-3 shadow-sm border-0 d-flex align-items-center" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill fs-5 me-2 text-danger"></i>
+                        <div>@TempData["ErrorMessage"]</div>
+                        <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @RenderBody()
+            </main>
+        </div>
+
+        <!-- Barra di Navigazione Inferiore Mobile (Sticky Bottom Bar per Smartphone & Tablet) -->
+        <nav class="app-bottom-nav d-flex d-lg-none">
+            <a asp-controller="Dashboard" asp-action="Index" class="app-bottom-nav-item @(currentCtrl == "Dashboard" ? "active" : "")">
+                <i class="bi bi-house-door@(currentCtrl == "Dashboard" ? "-fill" : "")"></i>
+                <span>Home</span>
+            </a>
+            @if (userRole == "Admin" || userRole == "Director" || userRole == "Coach")
+            {
+                <a asp-controller="Attendance" asp-action="Index" class="app-bottom-nav-item @(currentCtrl == "Attendance" ? "active" : "")">
+                    <i class="bi bi-clipboard-check@(currentCtrl == "Attendance" ? "-fill" : "")"></i>
+                    <span>Presenze</span>
+                </a>
+            }
+            else
+            {
+                <a asp-controller="Payments" asp-action="Index" class="app-bottom-nav-item @(currentCtrl == "Payments" ? "active" : "")">
+                    <i class="bi bi-credit-card@(currentCtrl == "Payments" ? "-fill" : "")"></i>
+                    <span>Quote</span>
+                </a>
+            }
+            <a asp-controller="Calendar" asp-action="Index" class="app-bottom-nav-item @(currentCtrl == "Calendar" ? "active" : "")">
+                <i class="bi bi-calendar-event@(currentCtrl == "Calendar" ? "-fill" : "")"></i>
+                <span>Gare</span>
+            </a>
+            <a asp-controller="Posts" asp-action="Index" class="app-bottom-nav-item @(currentCtrl == "Posts" ? "active" : "")">
+                <i class="bi bi-chat-left-text@(currentCtrl == "Posts" ? "-fill" : "")"></i>
+                <span>Bacheca</span>
+            </a>
+            <button type="button" class="app-bottom-nav-item border-0 bg-transparent" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" title="Tutti i menù">
+                <i class="bi bi-grid-fill"></i>
+                <span>Menù</span>
+            </button>
+        </nav>
+    }
+    else
+    {
+        <main role="main">
+            @RenderBody()
+        </main>
+    }
+
+    <!-- Script Bundles -->
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,234 @@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+@{
+    ViewData["Title"] = "Accedi a TeamCore";
+    Layout = "_Layout";
+}
+
+<div class="min-vh-100 d-flex flex-column justify-content-between" style="background-color: var(--dynamics-bg);">
+    <!-- Top Bar -->
+    <div class="dynamics-header">
+        <div class="d-flex align-items-center gap-2">
+            <img src="~/img/teamcore-emblem.svg" alt="TeamCore Emblem" style="width: 32px; height: 32px; object-fit: contain;" />
+            <span class="fw-bold fs-6 text-white tracking-tight">TeamCore • Polisportiva Esempio S.S.D.</span>
+        </div>
+        <span class="small text-white-50 d-none d-sm-inline">Architettura SaaS • .NET Core 10 + SQLite + Bootstrap</span>
+    </div>
+
+    <!-- Center Card -->
+    <div class="container my-auto py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-7 col-lg-5">
+                <div class="dynamics-card overflow-hidden shadow-sm">
+                    <!-- Top Colored Accent Bar -->
+                    <div style="height: 5px; background: linear-gradient(90deg, var(--tc-navy), var(--tc-blue), var(--tc-amaranto));"></div>
+
+                    <div class="p-4 p-sm-5">
+                        <div class="text-center mb-4">
+                            <img src="~/img/teamcore-emblem.svg" alt="TeamCore Emblem" class="mb-3 shadow-sm rounded-circle p-1 bg-white" style="width: 80px; height: 80px; object-fit: contain;" />
+                            <h2 class="fw-bold fs-4 text-dark tracking-tight mb-1">
+                                <span style="color: var(--tc-navy);">Team</span><span style="color: var(--tc-amaranto);">Core</span>
+                            </h2>
+                            <div class="text-muted small fw-semibold text-uppercase mb-2" style="font-size: 10px; letter-spacing: 1.5px; color: var(--tc-gold) !important;">Polisportiva Esempio</div>
+                            <p class="text-muted small mb-0">Inserisci le tue credenziali per accedere al gestionale societario</p>
+                        </div>
+
+                        @if (!ViewData.ModelState.IsValid)
+                        {
+                            <div class="alert alert-danger py-2 px-3 small mb-3">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                                {
+                                    <div>@error.ErrorMessage</div>
+                                }
+                            </div>
+                        }
+
+                        <form asp-action="Login" method="post" class="mb-4">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="returnUrl" value="@ViewData["ReturnUrl"]" />
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold text-secondary mb-1">Email Istituzionale / Utente</label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-envelope"></i></span>
+                                    <input type="email" name="email" required class="form-control border-start-0" placeholder="es. marco.rossi@email.com" value="admin@example.com" />
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold text-secondary mb-1">Password</label>
+                                <div class="input-group input-group-sm">
+                                    <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-lock"></i></span>
+                                    <input type="password" name="password" required class="form-control border-start-0" placeholder="Password" />
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn dynamics-btn-command-primary w-100 py-2 justify-content-center">
+                                <span>Accedi a TeamCore</span>
+                                <i class="bi bi-arrow-right"></i>
+                            </button>
+                        </form>
+
+                        <div class="text-center pt-3 border-top">
+                            <button type="button" class="btn btn-link text-decoration-none small text-primary p-0" data-bs-toggle="modal" data-bs-target="#registerModal">
+                                Non hai un account? Registrati come Genitore o Atleta
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Demo Role Switcher at Bottom (solo in sviluppo) -->
+    @if (Env.IsDevelopment())
+    {
+    <div class="bg-white border-top p-3 shadow-inner">
+        <div class="container" style="max-width: 1050px;">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <i class="bi bi-stars text-warning fs-6"></i>
+                <span class="fw-bold text-uppercase small text-dark" style="font-size: 11px;">Accesso Rapido Demo per i 5 Ruoli di Specifica (solo in sviluppo):</span>
+            </div>
+            <div class="row g-2">
+                <div class="col-6 col-md-4 col-lg-2">
+                    <form asp-action="QuickLogin" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="email" value="admin@example.com" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary w-100 text-start p-2 border" style="font-size: 11px;">
+                            <div class="fw-bold text-primary">1. Admin</div>
+                            <div class="text-truncate text-muted">Marco Rossi</div>
+                        </button>
+                    </form>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <form asp-action="QuickLogin" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="email" value="dir.sportivo@example.com" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary w-100 text-start p-2 border" style="font-size: 11px;">
+                            <div class="fw-bold text-warning" style="color: #B06000 !important;">2. Dir. Sportivo</div>
+                            <div class="text-truncate text-muted">Luca Bianchini</div>
+                        </button>
+                    </form>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <form asp-action="QuickLogin" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="email" value="tesoreria@example.com" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary w-100 text-start p-2 border" style="font-size: 11px;">
+                            <div class="fw-bold text-success">3. Tesoriere</div>
+                            <div class="text-truncate text-muted">Francesca Verdi</div>
+                        </button>
+                    </form>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <form asp-action="QuickLogin" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="email" value="coach.neri@example.com" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary w-100 text-start p-2 border" style="font-size: 11px;">
+                            <div class="fw-bold text-info">4. Coach</div>
+                            <div class="text-truncate text-muted">Coach A. Neri (Volley)</div>
+                        </button>
+                    </form>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <form asp-action="QuickLogin" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="email" value="genitore.gialli@email.com" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary w-100 text-start p-2 border" style="font-size: 11px;">
+                            <div class="fw-bold" style="color: var(--tc-amaranto);">5. Genitore</div>
+                            <div class="text-truncate text-muted">Roberto Gialli (U13)</div>
+                        </button>
+                    </form>
+                </div>
+                <div class="col-6 col-md-4 col-lg-2">
+                    <form asp-action="QuickLogin" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="email" value="giorgia.conti@email.com" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary w-100 text-start p-2 border" style="font-size: 11px;">
+                            <div class="fw-bold" style="color: var(--tc-amaranto);">5. Atleta Magg.</div>
+                            <div class="text-truncate text-muted">Giorgia Conti (Volley)</div>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    }
+</div>
+
+<!-- Modal Registrazione -->
+<div class="modal fade" id="registerModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content dynamics-card border-0">
+            <div class="modal-header dynamics-header py-2">
+                <h6 class="modal-title text-white fw-bold">Registrazione Portale TeamCore</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Register" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-body p-4 small space-y-3">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold mb-1">Tipologia Profilo *</label>
+                        <select name="memberType" class="form-select form-select-sm" id="regMemberType">
+                            <option value="Parent">Genitore (per iscrivere figli minorenni)</option>
+                            <option value="AdultAthlete">Atleta Maggiorenne (iscrizione autonoma)</option>
+                        </select>
+                    </div>
+
+                    <div class="row g-2 mb-2">
+                        <div class="col">
+                            <label class="form-label fw-bold mb-1">Nome *</label>
+                            <input type="text" name="firstName" required class="form-control form-control-sm" placeholder="es. Mario" />
+                        </div>
+                        <div class="col">
+                            <label class="form-label fw-bold mb-1">Cognome *</label>
+                            <input type="text" name="lastName" required class="form-control form-control-sm" placeholder="es. Rossi" />
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold mb-1">Email *</label>
+                        <input type="email" name="email" required class="form-control form-control-sm" placeholder="mario.rossi@email.com" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold mb-1">Password *</label>
+                        <input type="password" name="password" required minlength="6" class="form-control form-control-sm" placeholder="Almeno 6 caratteri" />
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-bold mb-1">Telefono</label>
+                        <input type="tel" name="phone" class="form-control form-control-sm" placeholder="333 1234567" />
+                    </div>
+
+                    <div id="adultFields" style="display: none;">
+                        <div class="row g-2">
+                            <div class="col">
+                                <label class="form-label fw-bold mb-1">Data di Nascita</label>
+                                <input type="date" name="birthDate" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col">
+                                <label class="form-label fw-bold mb-1">Codice Fiscale</label>
+                                <input type="text" name="fiscalCode" class="form-control form-control-sm text-uppercase" placeholder="16 caratteri" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light py-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                    <button type="submit" class="btn btn-sm dynamics-btn-command-primary">Completa Registrazione</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('regMemberType')?.addEventListener('change', function() {
+        const adultFields = document.getElementById('adultFields');
+        if (adultFields) {
+            adultFields.style.display = this.value === 'AdultAthlete' ? 'block' : 'none';
+        }
+    });
+</script>
+

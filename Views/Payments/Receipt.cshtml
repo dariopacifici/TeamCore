@@ -1,0 +1,107 @@
+@model TeamCore.Models.Charge
+@{
+    ViewData["Title"] = $"Ricevuta Contabile {Model.ReceiptNumber}";
+    Layout = "_Layout";
+    var club = ViewBag.Club as TeamCore.Models.Club;
+}
+
+<div class="dynamics-command-bar d-print-none">
+    <div class="d-flex align-items-center gap-2">
+        <a asp-action="Index" class="dynamics-btn-command text-secondary"><i class="bi bi-arrow-left"></i> Torna a Quote & Pagamenti</a>
+        <h1 class="h6 mb-0 fw-bold text-dark">Ricevuta Ufficiale n. @Model.ReceiptNumber</h1>
+    </div>
+    <div>
+        <button onclick="window.print()" class="dynamics-btn-command dynamics-btn-command-primary">
+            <i class="bi bi-printer"></i>
+            <span>Stampa / Salva PDF</span>
+        </button>
+    </div>
+</div>
+
+<div class="container my-4" style="max-width: 780px;">
+    <div class="dynamics-card p-5 bg-white shadow-sm border" id="printableArea">
+        <!-- Header Societario -->
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4 border-2 border-primary" style="border-bottom-color: var(--tc-blue) !important;">
+            <div class="d-flex align-items-center gap-3">
+                <img src="~/img/teamcore-emblem.svg" alt="TC Logo" style="width: 50px; height: 50px; object-fit: contain;" />
+                <div>
+                    <h2 class="h5 fw-bold text-dark mb-0">@(club?.Name ?? "Polisportiva Esempio S.S.D.")</h2>
+                    <div class="text-muted small">@(club?.Address ?? "Palazzetto dello Sport, Viale dello Sport") • @(club?.City ?? "00000 Città di esempio")</div>
+                    <div class="text-muted" style="font-size: 11px;">C.F. / P.IVA: @(club?.VatNumber ?? "00000000000") • Email: @(club?.Email ?? "info@example.com")</div>
+                </div>
+            </div>
+            <div class="text-end">
+                <div class="text-uppercase small fw-bold text-muted">Ricevuta Contabile</div>
+                <div class="h5 fw-bold font-monospace mb-0" style="color: var(--tc-amaranto);">@Model.ReceiptNumber</div>
+                <div class="small text-muted">Data: @Model.PaidAt?.ToString("dd/MM/yyyy")</div>
+            </div>
+        </div>
+
+        <!-- Dati Atleta e Genitore -->
+        <div class="row g-3 p-3 bg-light rounded border mb-4 small">
+            <div class="col-sm-6 border-end">
+                <div class="text-uppercase fw-bold text-secondary mb-1" style="font-size: 10px;">Ricevuto da (Genitore / Referente):</div>
+                <div class="fw-bold text-dark fs-6">@Model.Athlete.Account.FullName</div>
+                <div class="text-muted">Email: @Model.Athlete.Account.Email</div>
+            </div>
+            <div class="col-sm-6 ps-sm-3">
+                <div class="text-uppercase fw-bold text-secondary mb-1" style="font-size: 10px;">Atleta Beneficiario Attività Sportiva:</div>
+                <div class="fw-bold text-dark fs-6">@Model.Athlete.FullName</div>
+                @if (!string.IsNullOrEmpty(Model.Athlete.FiscalCode))
+                {
+                    <div class="text-muted font-monospace">C.F.: @Model.Athlete.FiscalCode</div>
+                }
+                <div class="text-muted">Nato il: @Model.Athlete.BirthDate.ToString("dd/MM/yyyy")</div>
+            </div>
+        </div>
+
+        <!-- Tabella Importo -->
+        <div class="table-responsive mb-4">
+            <table class="table dynamics-table border">
+                <thead>
+                    <tr class="bg-light">
+                        <th>Descrizione Voce</th>
+                        <th class="text-center">Tipo</th>
+                        <th class="text-end">Importo Versato</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td class="fw-semibold text-dark">@Model.Description</td>
+                        <td class="text-center text-muted">@(Model.Type == TeamCore.Models.ChargeType.Membership ? "Quota Associativa" : "Materiale Sportivo")</td>
+                        <td class="text-end fw-bold text-dark fs-6">€ @((Model.AmountCents / 100.0).ToString("F2"))</td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr class="bg-light fw-bold">
+                        <td colspan="2" class="text-end text-dark">Totale Quota Saldata:</td>
+                        <td class="text-end text-primary fs-5" style="color: var(--tc-blue) !important;">€ @((Model.AmountCents / 100.0).ToString("F2"))</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <!-- Dettagli Transazione & Timbro -->
+        <div class="row g-4 pt-2">
+            <div class="col-sm-7 small text-muted">
+                <div>Modalità di pagamento: <strong class="text-dark">@(Model.Method?.ToString() ?? "Online")</strong></div>
+                @if (!string.IsNullOrEmpty(Model.TransactionRef))
+                {
+                    <div class="font-monospace" style="font-size: 11px;">Rif. Transazione: @Model.TransactionRef</div>
+                }
+                <div>Stato: <span class="badge bg-success" style="font-size: 10px;">Incassato & Registrato</span></div>
+                <div class="mt-3 text-secondary font-italic" style="font-size: 10px; line-height: 1.4;">
+                    Operazione fuori campo applicazione IVA ai sensi dell'art. 4, comma 4 del D.P.R. 633/1972 e s.m.i. Documento valido per le detrazioni fiscali sportive (ragazzi tra 5 e 18 anni).
+                </div>
+            </div>
+            <div class="col-sm-5 text-center d-flex flex-column align-items-center justify-content-end">
+                <div class="rounded-circle border border-primary border-opacity-50 text-primary fw-bold d-flex align-items-center justify-content-center p-2 mb-2" style="width: 70px; height: 70px; font-size: 9px; transform: rotate(-10deg);">
+                    TIMBRO TC
+                </div>
+                <div class="border-top border-secondary pt-1 w-75 small text-muted text-uppercase fw-semibold" style="font-size: 10px;">
+                    La Tesoreria / Direzione
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

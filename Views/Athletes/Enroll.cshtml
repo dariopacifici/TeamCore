@@ -1,0 +1,136 @@
+@{
+    ViewData["Title"] = "Nuovo Tesseramento";
+    Layout = "_Layout";
+    var myAthletes = ViewBag.MyAthletes as List<TeamCore.Models.Athlete> ?? new List<TeamCore.Models.Athlete>();
+    var teams = ViewBag.Teams as List<TeamCore.Models.Team> ?? new List<TeamCore.Models.Team>();
+    var sizes = new[] { "6-8 anni", "10-12 anni", "XS", "S", "M", "L", "XL", "2XL" };
+}
+
+<!-- Dynamics Command Bar -->
+<div class="dynamics-command-bar">
+    <div class="d-flex align-items-center gap-2">
+        <a asp-action="Index" class="dynamics-btn-command text-secondary"><i class="bi bi-arrow-left"></i> Annulla</a>
+        <h1 class="h6 mb-0 fw-bold text-dark">Flusso Tesseramento & Iscrizione Stagionale</h1>
+        <span class="badge bg-danger" style="background-color: var(--tc-amaranto) !important;">TC 2026/2027</span>
+    </div>
+</div>
+
+<div class="container my-4" style="max-width: 780px;">
+    <div class="dynamics-card overflow-hidden shadow-sm">
+        <div class="p-3 bg-light border-bottom d-flex align-items-center justify-content-between small text-secondary">
+            <span class="fw-bold text-primary"><i class="bi bi-1-circle-fill me-1"></i> Atleta</span>
+            <span>&rarr;</span>
+            <span class="fw-bold text-primary"><i class="bi bi-2-circle-fill me-1"></i> Squadra</span>
+            <span>&rarr;</span>
+            <span class="fw-bold text-primary"><i class="bi bi-3-circle-fill me-1"></i> Taglia Kit</span>
+            <span>&rarr;</span>
+            <span class="fw-bold text-primary"><i class="bi bi-4-circle-fill me-1"></i> Riepilogo</span>
+        </div>
+
+        <form asp-action="Enroll" method="post" class="p-4 p-sm-5">
+            @Html.AntiForgeryToken()
+
+            <!-- STEP 1: Selezione o Inserimento Atleta -->
+            <div class="mb-4">
+                <div class="fw-bold text-uppercase small text-secondary mb-2" style="font-size: 11px;">1. Identità Atleta</div>
+                @if (myAthletes.Any())
+                {
+                    <div class="mb-3">
+                        <label class="form-label small fw-semibold text-dark">Seleziona Atleta già presente sul tuo account:</label>
+                        <select name="existingAthleteId" class="form-select form-select-sm" id="athleteSelect">
+                            <option value="">-- Oppure compila i dati di un NUOVO atleta sotto --</option>
+                            @foreach (var a in myAthletes)
+                            {
+                                <option value="@a.Id">@a.FullName (Nato il @a.BirthDate.ToString("dd/MM/yyyy"))</option>
+                            }
+                        </select>
+                    </div>
+                }
+
+                <div id="newAthleteFields" class="p-3 bg-light rounded border border-light">
+                    <div class="fw-bold text-dark small mb-2"><i class="bi bi-person-plus me-1 text-primary"></i> Dati Anagrafici Atleta</div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-sm-6">
+                            <label class="form-label small mb-1">Nome *</label>
+                            <input type="text" name="newFirstName" class="form-control form-control-sm" placeholder="es. Simone" />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small mb-1">Cognome *</label>
+                            <input type="text" name="newLastName" class="form-control form-control-sm" placeholder="es. Gialli" />
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-sm-6">
+                            <label class="form-label small mb-1">Data di Nascita *</label>
+                            <input type="date" name="newBirthDate" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="form-label small mb-1">Codice Fiscale</label>
+                            <input type="text" name="newFiscalCode" class="form-control form-control-sm text-uppercase" placeholder="16 caratteri" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- STEP 2: Squadra e Categoria -->
+            <div class="mb-4">
+                <div class="fw-bold text-uppercase small text-secondary mb-2" style="font-size: 11px;">2. Settore Sportivo & Categoria</div>
+                <label class="form-label small fw-semibold text-dark mb-1">Scegli la Squadra per la stagione 2026/2027 *</label>
+                <div class="list-group">
+                    @foreach (var t in teams)
+                    {
+                        <label class="list-group-item list-group-item-action d-flex align-items-center justify-content-between p-3 cursor-pointer">
+                            <div class="d-flex align-items-center gap-3">
+                                <input class="form-check-input me-1" type="radio" name="teamId" value="@t.Id" required />
+                                <div>
+                                    <div class="fw-bold text-dark small">@t.Name (@t.Section.Name)</div>
+                                    <div class="text-muted" style="font-size: 11px;">@t.Category • @(t.Installments.HasValue ? $"{t.Installments} rate" : "Quota annuale")</div>
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <span class="fw-bold text-primary">€ @((t.AnnualFeeCents / 100.0).ToString("F2"))</span>
+                            </div>
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <!-- STEP 3: Taglia Divisa da Gara & Visita Medica -->
+            <div class="mb-4">
+                <div class="fw-bold text-uppercase small text-secondary mb-2" style="font-size: 11px;">3. Taglia Kit Gara Ufficiale TC</div>
+                <p class="text-muted small mb-2">La divisa da gara ufficiale TC con numero e stemma viene ordinata all'atto del tesseramento:</p>
+                <div class="d-flex flex-wrap gap-2 mb-3">
+                    @foreach (var sz in sizes)
+                    {
+                        <input type="radio" class="btn-check" name="baseKitSize" id="size_@sz" value="@sz" @(sz == "M" ? "checked" : "") />
+                        <label class="btn btn-sm btn-outline-primary px-3 fw-bold" for="size_@sz">@sz</label>
+                    }
+                </div>
+
+                <div class="p-3 bg-light rounded border border-light">
+                    <label class="form-label fw-bold text-dark small mb-1"><i class="bi bi-heart-pulse text-danger me-1"></i> Data Scadenza Certificato Medico</label>
+                    <input type="date" name="medicalCertExpiry" class="form-control form-control-sm" style="max-width: 260px;" />
+                    <div class="text-muted" style="font-size: 10px; margin-top: 3px;">Se non ancora in possesso del certificato aggiornato, potrà essere inserito in seguito.</div>
+                </div>
+            </div>
+
+            <!-- STEP 4: Note e Conferma -->
+            <div class="mb-4">
+                <div class="fw-bold text-uppercase small text-secondary mb-2" style="font-size: 11px;">4. Note Opzionali</div>
+                <textarea name="notes" rows="2" class="form-control form-control-sm" placeholder="Eventuali annotazioni per la segreteria o l'allenatore..."></textarea>
+            </div>
+
+            <div class="p-3 bg-light rounded border mb-4 small text-secondary">
+                <i class="bi bi-info-circle-fill text-primary me-1"></i>
+                Verranno generate le rate della quota associativa nella sezione <strong>Quote & Pagamenti</strong>, con applicazione automatica dello <strong>sconto famiglia del 10%</strong> qualora sia presente un altro figlio iscritto.
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Annulla</a>
+                <button type="submit" class="btn btn-sm dynamics-btn-command-amaranto px-4 py-2">
+                    <i class="bi bi-check-circle-fill me-1"></i> Conferma Tesseramento
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

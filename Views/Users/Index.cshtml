@@ -1,0 +1,249 @@
+@model List<TeamCore.Models.User>
+@{
+    ViewData["Title"] = "Gestione Utenti & RBAC";
+    var currentUserRole = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;
+    var isAdmin = currentUserRole == "Admin";
+}
+
+<!-- Dynamics Command Bar -->
+<div class="dynamics-command-bar">
+    <div class="dynamics-command-group">
+        <a asp-action="Index" class="dynamics-cmd-btn"><i class="bi bi-arrow-clockwise"></i> Aggiorna</a>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-light text-dark border px-2 py-1">Totale Utenti: @Model.Count</span>
+        <span class="badge bg-primary px-2 py-1" style="background-color: var(--tc-amaranto) !important;">5 Ruoli RBAC</span>
+    </div>
+</div>
+
+<div class="dynamics-body">
+    <div class="dynamics-view-title mb-3">
+        <h4 class="m-0 fw-bold text-dark">
+            <i class="bi bi-shield-lock-fill text-danger me-2" style="color: var(--tc-amaranto) !important;"></i>
+            Gestione Utenti & Profili RBAC
+        </h4>
+        <p class="text-muted small m-0">Controllo degli accessi ai 5 profili aziendali di Polisportiva Esempio: Admin, Direttore Sportivo, Tesoriere, Allenatori e Genitori/Atleti.</p>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="dynamics-filter-bar mb-3">
+        <form method="get" class="row g-2 align-items-center w-100">
+            <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Cerca per nome, cognome, email..." />
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select name="roleFilter" class="form-select form-select-sm">
+                    <option value="">-- Tutti i 5 Ruoli --</option>
+                    @foreach (var r in Enum.GetValues<TeamCore.Models.UserRole>())
+                    {
+                        var isSel = ViewBag.RoleFilter != null && (TeamCore.Models.UserRole)ViewBag.RoleFilter == r;
+                        <option value="@r" selected="@isSel">@r</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1" style="background-color: var(--tc-blue); border-color: var(--tc-blue);">Filtra</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Users DataGrid -->
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table dynamics-grid align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Utente</th>
+                        <th>Email & Contatti</th>
+                        <th>Ruolo di Sistema (RBAC)</th>
+                        <th>Tipologia / Dettagli</th>
+                        <th>Stato</th>
+                        <th>Ultimo Accesso</th>
+                        @if (isAdmin)
+                        {
+                            <th class="text-end">Azioni Amministratore</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var user in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="rounded-circle text-white d-flex align-items-center justify-content-center fw-bold" 
+                                         style="width: 32px; height: 32px; background: @(user.Role == TeamCore.Models.UserRole.Admin ? "var(--tc-amaranto)" : user.Role == TeamCore.Models.UserRole.Director ? "var(--tc-navy)" : user.Role == TeamCore.Models.UserRole.Treasurer ? "#D97706" : user.Role == TeamCore.Models.UserRole.Coach ? "#2B8A3E" : "var(--tc-blue)"); font-size: 11px;">
+                                        @(user.FirstName.Length > 0 ? user.FirstName.Substring(0, 1) : "")@(user.LastName.Length > 0 ? user.LastName.Substring(0, 1) : "")
+                                    </div>
+                                    <div>
+                                        <div class="fw-semibold text-dark">@user.FullName</div>
+                                        <div class="text-muted" style="font-size: 11px;">Registrato: @user.CreatedAt.ToString("dd/MM/yyyy")</div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div><i class="bi bi-envelope text-muted me-1"></i> @user.Email</div>
+                                @if (!string.IsNullOrEmpty(user.Phone))
+                                {
+                                    <div class="text-muted" style="font-size: 11px;"><i class="bi bi-telephone me-1"></i> @user.Phone</div>
+                                }
+                            </td>
+                            <td>
+                                @switch (user.Role)
+                                {
+                                    case TeamCore.Models.UserRole.Admin:
+                                        <span class="badge bg-danger" style="background-color: var(--tc-amaranto) !important;"><i class="bi bi-shield-fill-check me-1"></i> 1. Admin</span>
+                                        break;
+                                    case TeamCore.Models.UserRole.Director:
+                                        <span class="badge bg-dark" style="background-color: var(--tc-navy) !important;"><i class="bi bi-briefcase-fill me-1"></i> 2. Direttore Sportivo</span>
+                                        break;
+                                    case TeamCore.Models.UserRole.Treasurer:
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-cash-coin me-1"></i> 3. Tesoriere</span>
+                                        break;
+                                    case TeamCore.Models.UserRole.Coach:
+                                        <span class="badge bg-success"><i class="bi bi-whistle-fill me-1"></i> 4. Allenatore</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-primary" style="background-color: var(--tc-blue) !important;"><i class="bi bi-person-fill me-1"></i> 5. Genitore / Atleta</span>
+                                        break;
+                                }
+                            </td>
+                            <td class="small">
+                                @if (user.Role == TeamCore.Models.UserRole.Coach)
+                                {
+                                    <span>Squadre assegnate: <strong>@user.CoachedTeams.Count</strong></span>
+                                }
+                                else if (user.Role == TeamCore.Models.UserRole.Member)
+                                {
+                                    <span>Tipo: <strong>@(user.MemberType == TeamCore.Models.MemberType.Parent ? "Genitore (figli a carico)" : "Atleta Maggiorenne")</strong></span>
+                                    <br /><span class="text-muted" style="font-size: 11px;">Atleti collegati: @user.Athletes.Count</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Personale Dirigenziale TC</span>
+                                }
+                            </td>
+                            <td>
+                                @if (user.Active)
+                                {
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1"><i class="bi bi-check-circle me-1"></i> Attivo</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary border px-2 py-1"><i class="bi bi-pause-circle me-1"></i> Disattivato</span>
+                                }
+                            </td>
+                            <td class="small text-muted">
+                                @(user.LastLoginAt.HasValue ? user.LastLoginAt.Value.ToString("dd/MM/yyyy HH:mm") : "Mai effettuato")
+                            </td>
+                            @if (isAdmin)
+                            {
+                                <td class="text-end">
+                                    <div class="dropdown">
+                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                                            Gestisci
+                                        </button>
+                                        <ul class="dropdown-menu dropdown-menu-end shadow-sm" style="font-size: 12px;">
+                                            <li>
+                                                <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#modalRole_@user.Id">
+                                                    <i class="bi bi-shield-shaded me-2 text-primary"></i> Cambia Ruolo
+                                                </button>
+                                            </li>
+                                            <li>
+                                                <button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#modalPass_@user.Id">
+                                                    <i class="bi bi-key me-2 text-warning"></i> Reimposta Password
+                                                </button>
+                                            </li>
+                                            <li><hr class="dropdown-divider"></li>
+                                            <li>
+                                                <form asp-action="ToggleStatus" method="post" class="d-inline">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@user.Id" />
+                                                    <button type="submit" class="dropdown-item @(user.Active ? "text-danger" : "text-success")">
+                                                        <i class="bi @(user.Active ? "bi-slash-circle" : "bi-check-circle") me-2"></i>
+                                                        @(user.Active ? "Disattiva Utente" : "Riattiva Utente")
+                                                    </button>
+                                                </form>
+                                            </li>
+                                        </ul>
+                                    </div>
+
+                                    <!-- Modal Cambia Ruolo -->
+                                    <div class="modal fade text-start" id="modalRole_@user.Id" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content">
+                                                <form asp-action="UpdateRole" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@user.Id" />
+                                                    <div class="modal-header">
+                                                        <h6 class="modal-title fw-bold">Modifica Ruolo per @user.FullName</h6>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <p class="small text-muted mb-3">Seleziona il nuovo livello di autorizzazione RBAC per l'utente all'interno del portale TC:</p>
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold small">Ruolo Assegnato</label>
+                                                            <select name="newRole" class="form-select">
+                                                                @foreach (var r in Enum.GetValues<TeamCore.Models.UserRole>())
+                                                                {
+                                                                    var sel = user.Role == r;
+                                                                    <option value="@r" selected="@sel">@r - @(r switch {
+                                                                        TeamCore.Models.UserRole.Admin => "1. Controllo totale sistema & stagioni",
+                                                                        TeamCore.Models.UserRole.Director => "2. Gestione squadre, calendari & monitoraggio",
+                                                                        TeamCore.Models.UserRole.Treasurer => "3. Gestione quote, rate, pagamenti & ordini",
+                                                                        TeamCore.Models.UserRole.Coach => "4. Presenze, convocazioni & bacheca di squadra",
+                                                                        _ => "5. Atleta / Genitore con vista figli & pagamenti"
+                                                                    })</option>
+                                                                }
+                                                            </select>
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                                                        <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);">Salva Ruolo</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Modal Reimposta Password -->
+                                    <div class="modal fade text-start" id="modalPass_@user.Id" tabindex="-1">
+                                        <div class="modal-dialog modal-dialog-centered">
+                                            <div class="modal-content">
+                                                <form asp-action="ResetPassword" method="post">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="userId" value="@user.Id" />
+                                                    <div class="modal-header">
+                                                        <h6 class="modal-title fw-bold">Reimposta Password per @user.FullName</h6>
+                                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    </div>
+                                                    <div class="modal-body">
+                                                        <p class="small text-muted mb-2">Imposta una nuova password di accesso per @user.Email:</p>
+                                                        <div class="mb-3">
+                                                            <label class="form-label fw-semibold small">Nuova Password</label>
+                                                            <input type="password" name="newPassword" class="form-control form-control-sm" required minlength="6" placeholder="Es. NuovaPass2026!" />
+                                                        </div>
+                                                    </div>
+                                                    <div class="modal-footer">
+                                                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                                                        <button type="submit" class="btn btn-sm btn-danger" style="background-color: var(--tc-amaranto); border-color: var(--tc-amaranto);">Reimposta Password</button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+

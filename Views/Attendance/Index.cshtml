@@ -1,0 +1,200 @@
+@model TeamCore.Models.Event?
+@{
+    ViewData["Title"] = "Registro Presenze Allenamenti";
+    Layout = "_Layout";
+    var trainings = ViewBag.Trainings as List<TeamCore.Models.Event> ?? new List<TeamCore.Models.Event>();
+    var roster = ViewBag.Roster as List<TeamCore.Models.Athlete> ?? new List<TeamCore.Models.Athlete>();
+}
+
+<!-- Dynamics Command Bar -->
+<div class="dynamics-command-bar">
+    <div class="d-flex align-items-center gap-2">
+        <h1 class="h6 mb-0 fw-bold text-dark">Registro Presenze Allenamenti</h1>
+        <span class="badge bg-danger" style="background-color: var(--tc-amaranto) !important;">Coach & Staff</span>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        <a asp-controller="Calendar" asp-action="Index" class="dynamics-btn-command">
+            <i class="bi bi-calendar3"></i>
+            <span>Calendario Gare & Allenamenti</span>
+        </a>
+        <a asp-action="Index" class="dynamics-btn-command">
+            <i class="bi bi-arrow-clockwise"></i>
+            <span>Aggiorna</span>
+        </a>
+    </div>
+</div>
+
+<div class="container-fluid p-4">
+    <!-- Selettore Allenamento -->
+    <div class="dynamics-card p-3 mb-4 bg-white shadow-sm">
+        <form method="get" class="row g-3 align-items-center">
+            <div class="col-md-7">
+                <label class="form-label small fw-bold text-secondary mb-1">Seleziona Sessione di Allenamento da Registrare:</label>
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light text-muted"><i class="bi bi-calendar-check"></i></span>
+                    <select name="eventId" class="form-select form-select-sm" onchange="this.form.submit()">
+                        @foreach (var t in trainings)
+                        {
+                            <!option value="@t.Id" @(Model?.Id == t.Id ? "selected" : "")>
+                                @t.Title (@(t.Team?.Name ?? "Squadra")) • @t.StartAt.ToString("dddd dd/MM/yyyy HH:mm")
+                            </!option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="col-md-5 text-md-end pt-md-3">
+                <span class="small text-muted">
+                    <i class="bi bi-info-circle me-1 text-primary"></i>
+                    Spunta gli atleti presenti e premi <strong>Salva Presenze</strong>.
+                </span>
+            </div>
+        </form>
+    </div>
+
+    @if (Model != null)
+    {
+        var totalCount = roster.Count;
+        var initialPresentCount = roster.Count(a => Model.Attendances.FirstOrDefault(att => att.AthleteId == a.Id)?.Present ?? true);
+
+        <div class="dynamics-card p-4 shadow-sm">
+            <form asp-action="Save" method="post" id="attendanceForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="eventId" value="@Model.Id" />
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 mb-4 border-bottom gap-3">
+                    <div>
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="badge bg-primary px-2 py-1" style="background-color: var(--tc-blue) !important;">ALLENAMENTO</span>
+                            <h2 class="h5 fw-bold text-dark mb-0">Roster: @(Model.Team?.Name ?? "Squadra")</h2>
+                        </div>
+                        <div class="text-muted small">
+                            <i class="bi bi-clock me-1"></i> @Model.StartAt.ToString("dddd dd MMMM yyyy, ore HH:mm") • Presso @(Model.Venue?.Name ?? "Palazzetto dello Sport")
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <button type="button" class="btn btn-sm btn-outline-success d-flex align-items-center gap-1" onclick="setAllAttendance(true)">
+                            <i class="bi bi-check-all"></i> Tutti Presenti
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" onclick="setAllAttendance(false)">
+                            <i class="bi bi-x-lg"></i> Tutti Assenti
+                        </button>
+                        <button type="submit" class="btn btn-sm dynamics-btn-command-primary d-flex align-items-center gap-1 px-3 shadow-sm">
+                            <i class="bi bi-save-fill"></i> Salva Presenze
+                        </button>
+                    </div>
+                </div>
+
+                <!-- KPI Mini Strip Presenze -->
+                <div class="row g-2 mb-4">
+                    <div class="col-4">
+                        <div class="p-2 px-3 rounded border bg-light text-center">
+                            <div class="text-muted small" style="font-size: 11px;">TOTALE ATLETI</div>
+                            <div class="fw-bold fs-5 text-dark">@totalCount</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 px-3 rounded border border-success border-opacity-50 bg-success bg-opacity-10 text-center">
+                            <div class="text-success small fw-bold" style="font-size: 11px;">PRESENTI</div>
+                            <div class="fw-bold fs-5 text-success" id="presentCounter">@initialPresentCount</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="p-2 px-3 rounded border border-danger border-opacity-50 bg-danger bg-opacity-10 text-center">
+                            <div class="text-danger small fw-bold" style="font-size: 11px;">ASSENTI</div>
+                            <div class="fw-bold fs-5 text-danger" id="absentCounter">@(totalCount - initialPresentCount)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Griglia Atleti -->
+                <div class="row g-3">
+                    @foreach (var a in roster)
+                    {
+                        var isPresent = Model.Attendances.FirstOrDefault(att => att.AthleteId == a.Id)?.Present ?? true;
+
+                        <div class="col-sm-6 col-lg-4">
+                            <label class="p-3 dynamics-card d-flex align-items-center justify-content-between w-100 mb-0 attendance-card @(isPresent ? "border-success bg-success bg-opacity-10" : "bg-light")" style="cursor: pointer; transition: all 0.15s ease;">
+                                <div class="d-flex align-items-center gap-3">
+                                    <input type="checkbox" name="presentAthleteIds" value="@a.Id" class="form-check-input mt-0 att-check" style="width: 1.25rem; height: 1.25rem;" @(isPresent ? "checked" : "") onchange="updateCardStyle(this)" />
+                                    <div>
+                                        <div class="fw-bold text-dark">@a.FullName</div>
+                                        <div class="text-muted small" style="font-size: 11px;">
+                                            Taglia Kit: <strong>@(a.DefaultSize ?? "-")</strong>
+                                            @if (a.MedicalCertExpiry != null)
+                                            {
+                                                <span class="ms-1 @(a.MedicalCertExpiry <= DateTime.Today.AddDays(30) ? "text-danger fw-bold" : "text-muted")">
+                                                    • Visita: @a.MedicalCertExpiry.Value.ToString("dd/MM/yy")
+                                                </span>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    @if (!string.IsNullOrEmpty(a.Account?.Phone))
+                                    {
+                                        <a href="tel:@a.Account.Phone" class="btn btn-sm btn-light border py-1 px-2 text-success shadow-xs" title="Chiama referente (@a.Account.Phone)" onclick="event.stopPropagation();">
+                                            <i class="bi bi-telephone-fill"></i>
+                                        </a>
+                                    }
+                                    <span class="badge @(isPresent ? "bg-success" : "bg-secondary") att-badge">
+                                        @(isPresent ? "Presente" : "Assente")
+                                    </span>
+                                </div>
+                            </label>
+                        </div>
+                    }
+                </div>
+
+                <!-- Barra Azioni Rapide Sticky Mobile sul Campo -->
+                <div class="mobile-sticky-actions d-flex d-md-none justify-content-between align-items-center gap-2 mt-3 rounded-3 shadow border">
+                    <button type="button" class="btn btn-sm btn-outline-success flex-grow-1 py-2 fw-bold" onclick="setAllAttendance(true)">
+                        <i class="bi bi-check-all"></i> Tutti Presenti
+                    </button>
+                    <button type="submit" class="btn btn-sm dynamics-btn-command-primary flex-grow-1 py-2 fw-bold shadow-sm">
+                        <i class="bi bi-save-fill"></i> Salva Presenze
+                    </button>
+                </div>
+            </form>
+        </div>
+    }
+</div>
+
+<script>
+    function updateCardStyle(checkbox) {
+        const card = checkbox.closest('.attendance-card');
+        const badge = card.querySelector('.att-badge');
+        if (checkbox.checked) {
+            card.classList.add('border-success', 'bg-success', 'bg-opacity-10');
+            card.classList.remove('bg-light');
+            badge.classList.add('bg-success');
+            badge.classList.remove('bg-secondary');
+            badge.textContent = 'Presente';
+        } else {
+            card.classList.remove('border-success', 'bg-success', 'bg-opacity-10');
+            card.classList.add('bg-light');
+            badge.classList.remove('bg-success');
+            badge.classList.add('bg-secondary');
+            badge.textContent = 'Assente';
+        }
+        recalcCounters();
+    }
+
+    function setAllAttendance(val) {
+        document.querySelectorAll('.att-check').forEach(cb => {
+            cb.checked = val;
+            updateCardStyle(cb);
+        });
+    }
+
+    function recalcCounters() {
+        const total = document.querySelectorAll('.att-check').length;
+        const present = document.querySelectorAll('.att-check:checked').length;
+        const absent = total - present;
+        const presEl = document.getElementById('presentCounter');
+        const absEl = document.getElementById('absentCounter');
+        if (presEl) presEl.textContent = present;
+        if (absEl) absEl.textContent = absent;
+    }
+</script>

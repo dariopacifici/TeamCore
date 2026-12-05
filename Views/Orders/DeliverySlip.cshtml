@@ -1,0 +1,123 @@
+@model TeamCore.Models.Order
+@{
+    ViewData["Title"] = $"Bolla di Consegna Ordine #{Model.Id}";
+    Layout = "_Layout";
+    var club = ViewBag.Club as TeamCore.Models.Club;
+}
+
+<div class="dynamics-command-bar d-print-none">
+    <div class="d-flex align-items-center gap-2">
+        <a asp-action="Index" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1">
+            <i class="bi bi-arrow-left"></i> Torna a Ordini & Magazzino
+        </a>
+        <span class="badge bg-light text-dark border">Bolla Consegna Materiale #@Model.Id</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-sm btn-primary d-flex align-items-center gap-1 shadow-sm" style="background-color: var(--tc-blue); border-color: var(--tc-blue);" onclick="window.print()">
+            <i class="bi bi-printer"></i> Stampa Modulo Ritiro
+        </button>
+    </div>
+</div>
+
+<div class="container my-4" style="max-width: 800px;">
+    <div class="card border p-4 p-md-5 bg-white shadow-sm">
+        <!-- Intestazione Sociale -->
+        <div class="d-flex justify-content-between align-items-start border-bottom pb-4 mb-4">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-1">
+                    <img src="~/img/teamcore-emblem.svg" alt="TC Logo" style="width: 44px; height: 44px; object-fit: contain;" />
+                    <h4 class="fw-bold text-dark m-0">@(club?.Name ?? "Polisportiva Esempio S.S.D.")</h4>
+                </div>
+                <div class="text-muted small">
+                    <div>@(club?.Address ?? "Palazzetto dello Sport, Viale dello Sport")</div>
+                    <div>@(club?.City ?? "00000 Città di esempio") • P.IVA @(club?.VatNumber ?? "00000000000")</div>
+                    <div>Email: @(club?.Email ?? "segreteria@example.com") • Tel: @(club?.Phone ?? "06 0000000")</div>
+                </div>
+            </div>
+            <div class="text-end">
+                <span class="badge bg-danger mb-2" style="background-color: var(--tc-amaranto) !important; font-size: 11px;">SETTORE PALLAVOLO</span>
+                <h5 class="fw-bold text-dark m-0">DOCUMENTO DI CONSEGNA</h5>
+                <div class="text-primary fw-bold fs-6">N. Ordine: #@Model.Id</div>
+                <div class="text-muted small">Data: @Model.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+            </div>
+        </div>
+
+        <!-- Riquadro Dati Atleta e Referente -->
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6">
+                <div class="p-3 rounded border bg-light">
+                    <span class="text-muted small fw-semibold text-uppercase d-block mb-1" style="font-size: 10px;">Atleta Beneficiario</span>
+                    <h6 class="fw-bold text-dark mb-1">@Model.Athlete.FullName</h6>
+                    <div class="small text-muted">Codice Fiscale: <span class="text-uppercase fw-semibold">@(Model.Athlete.FiscalCode ?? "N/D")</span></div>
+                    <div class="small text-muted">Taglia di Riferimento: <strong>@(Model.Athlete.DefaultSize ?? "N/D")</strong></div>
+                </div>
+            </div>
+            <div class="col-sm-6">
+                <div class="p-3 rounded border bg-light">
+                    <span class="text-muted small fw-semibold text-uppercase d-block mb-1" style="font-size: 10px;">Referente / Genitore</span>
+                    <h6 class="fw-bold text-dark mb-1">@Model.Athlete.Account.FullName</h6>
+                    <div class="small text-muted">Email: @Model.Athlete.Account.Email</div>
+                    <div class="small text-muted">Telefono: @(Model.Athlete.Account.Phone ?? "N/D")</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabella Articoli Ordinati -->
+        <div class="table-responsive mb-4">
+            <table class="table table-bordered">
+                <thead class="table-light">
+                    <tr>
+                        <th>Articolo</th>
+                        <th class="text-center" style="width: 120px;">Taglia</th>
+                        <th class="text-center" style="width: 100px;">Quantità</th>
+                        <th class="text-end" style="width: 120px;">Prezzo Unit.</th>
+                        <th class="text-end" style="width: 120px;">Totale</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var it in Model.Items)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-dark">@it.Variant.Product.Name</div>
+                                <div class="text-muted small">@it.Variant.Product.Category • Motivo: @Model.Reason</div>
+                            </td>
+                            <td class="text-center fw-bold text-primary">@it.Variant.Size</td>
+                            <td class="text-center fw-bold">@it.Quantity</td>
+                            <td class="text-end">€ @((it.UnitPriceCents / 100.0).ToString("F2"))</td>
+                            <td class="text-end fw-bold">€ @(((it.UnitPriceCents * it.Quantity) / 100.0).ToString("F2"))</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="4" class="text-end fw-bold">Totale Fornitura:</td>
+                        <td class="text-end fw-bold fs-6 text-primary">€ @((Model.TotalCents / 100.0).ToString("F2"))</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Notes))
+        {
+            <div class="alert alert-light border small mb-4">
+                <strong>Note consegna:</strong> @Model.Notes
+            </div>
+        }
+
+        <!-- Sezione Firme -->
+        <div class="row pt-5 mt-4 border-top">
+            <div class="col-6 text-center">
+                <div class="text-muted small mb-4">Per la Società (Consegna Materiale)</div>
+                <div style="border-bottom: 1px dotted #000; width: 80%; margin: 0 auto 8px;"></div>
+                <div class="text-muted" style="font-size: 11px;">Firma Segreteria / Magazzino TC</div>
+            </div>
+            <div class="col-6 text-center">
+                <div class="text-muted small mb-4">L'Atleta / Genitore per Ricevuta e Conformità</div>
+                <div style="border-bottom: 1px dotted #000; width: 80%; margin: 0 auto 8px;"></div>
+                <div class="text-muted" style="font-size: 11px;">Firma per Accettazione Taglie e Ritiro</div>
+            </div>
+        </div>
+    </div>
+</div>
+

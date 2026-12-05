@@ -1,0 +1,110 @@
+@model List<TeamCore.Models.AuditLog>
+@{
+    ViewData["Title"] = "Audit Log Sicurezza";
+    var entities = ViewBag.AvailableEntities as List<string> ?? new();
+}
+
+<!-- Dynamics Command Bar -->
+<div class="dynamics-command-bar">
+    <div class="dynamics-command-group">
+        <a asp-action="Index" class="dynamics-cmd-btn"><i class="bi bi-arrow-clockwise"></i> Aggiorna</a>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge bg-light text-dark border px-2 py-1">Registri Mostrati: @Model.Count</span>
+        <span class="badge bg-secondary px-2 py-1"><i class="bi bi-lock me-1"></i> Immutabile</span>
+    </div>
+</div>
+
+<div class="dynamics-body">
+    <div class="dynamics-view-title mb-3">
+        <h4 class="m-0 fw-bold text-dark">
+            <i class="bi bi-journal-text text-danger me-2" style="color: var(--tc-amaranto) !important;"></i>
+            Audit Log di Sicurezza & Tracciabilità
+        </h4>
+        <p class="text-muted small m-0">Registro cronologico e immutabile delle operazioni critiche svolte dagli utenti nel portale TeamCore.</p>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="dynamics-filter-bar mb-3">
+        <form method="get" class="row g-2 align-items-center w-100">
+            <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                    <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Cerca azione, utente, dettagli..." />
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select name="entityFilter" class="form-select form-select-sm">
+                    <option value="">-- Tutte le Entità --</option>
+                    @foreach (var ent in entities)
+                    {
+                        var isSel = ViewBag.EntityFilter?.ToString() == ent;
+                        <option value="@ent" selected="@isSel">@ent</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-primary flex-grow-1" style="background-color: var(--tc-blue); border-color: var(--tc-blue);">Filtra Log</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Reset</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Audit Grid -->
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table dynamics-grid align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="width: 170px;">Timestamp</th>
+                        <th>Azione</th>
+                        <th>Entità</th>
+                        <th>Eseguito Da</th>
+                        <th>Dettagli Operazione</th>
+                        <th>Indirizzo IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (!Model.Any())
+                    {
+                        <tr>
+                            <td colspan="6" class="text-center py-4 text-muted">Nessun log di audit trovato.</td>
+                        </tr>
+                    }
+                    @foreach (var log in Model)
+                    {
+                        <tr>
+                            <td class="font-monospace small text-muted">
+                                @log.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss")
+                            </td>
+                            <td>
+                                <span class="badge @(log.Action.Contains("AUTH") || log.Action.Contains("ROLE") || log.Action.Contains("PASS") ? "bg-danger" : log.Action.Contains("PAY") || log.Action.Contains("VALIDATE") ? "bg-success" : "bg-primary")" style="@(log.Action.Contains("AUTH") || log.Action.Contains("ROLE") ? "background-color: var(--tc-amaranto) !important;" : "")">
+                                    @log.Action
+                                </span>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">@log.Entity @(string.IsNullOrEmpty(log.EntityId) ? "" : $"#{log.EntityId}")</span></td>
+                            <td>
+                                @if (log.User != null)
+                                {
+                                    <div class="fw-semibold text-dark small">@log.User.FullName</div>
+                                    <div class="text-muted" style="font-size: 10px;">@log.User.Email (@log.User.Role)</div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Sistema / Anonimo</span>
+                                }
+                            </td>
+                            <td class="small text-dark" style="max-width: 380px; word-break: break-word;">
+                                @log.Details
+                            </td>
+                            <td class="small text-muted font-monospace">
+                                @(log.IpAddress ?? "127.0.0.1")
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+

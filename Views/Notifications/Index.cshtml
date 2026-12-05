@@ -1,0 +1,92 @@
+@model List<TeamCore.Models.Notification>
+@{
+    ViewData["Title"] = "Centro Notifiche";
+    var unreadCount = Model.Count(n => !n.IsRead);
+}
+
+<!-- Dynamics Command Bar -->
+<div class="dynamics-command-bar">
+    <div class="dynamics-command-group">
+        <a asp-action="Index" class="dynamics-cmd-btn"><i class="bi bi-arrow-clockwise"></i> Aggiorna</a>
+        @if (unreadCount > 0)
+        {
+            <form asp-action="MarkAllAsRead" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button type="submit" class="dynamics-cmd-btn text-primary"><i class="bi bi-check2-all"></i> Segna tutte come lette</button>
+            </form>
+        }
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <span class="badge @(unreadCount > 0 ? "bg-danger" : "bg-secondary") px-2 py-1">
+            @unreadCount Da Leggere
+        </span>
+    </div>
+</div>
+
+<div class="dynamics-body">
+    <div class="dynamics-view-title mb-4">
+        <h4 class="m-0 fw-bold text-dark">
+            <i class="bi bi-bell-fill text-danger me-2" style="color: var(--tc-amaranto) !important;"></i>
+            Centro Notifiche & Avvisi
+        </h4>
+        <p class="text-muted small m-0">Avvisi in tempo reale per scadenze quote, convocazioni alle partite, ordini materiale e comunicazioni societarie.</p>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="card border-0 shadow-sm p-5 text-center text-muted">
+            <i class="bi bi-bell-slash fs-1 text-secondary opacity-50 mb-2"></i>
+            <h6 class="fw-semibold">Nessuna notifica presente</h6>
+            <p class="small m-0">Non hai avvisi o comunicazioni pendenti al momento.</p>
+        </div>
+    }
+    else
+    {
+        <div class="row g-2">
+            @foreach (var n in Model)
+            {
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm @(n.IsRead ? "bg-white" : "border-start border-4 border-danger") p-3" style="@(!n.IsRead ? "border-left-color: var(--tc-amaranto) !important; background-color: #FDFAF6;" : "")">
+                        <div class="d-flex justify-content-between align-items-start gap-3">
+                            <div class="d-flex align-items-start gap-3 flex-grow-1">
+                                <div class="rounded-circle p-2 d-flex align-items-center justify-content-center @(n.IsRead ? "bg-light text-muted" : "bg-danger-subtle text-danger")" style="width: 36px; height: 36px;">
+                                    <i class="bi @(n.Title.Contains("Convocazione") ? "bi-calendar-check" : n.Title.Contains("Quota") || n.Title.Contains("Pagamento") ? "bi-cash-coin" : n.Title.Contains("Ordine") ? "bi-box-seam" : "bi-info-circle")"></i>
+                                </div>
+                                <div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <h6 class="m-0 fw-bold @(!n.IsRead ? "text-dark" : "text-secondary")" style="font-size: 13px;">@n.Title</h6>
+                                        @if (!n.IsRead)
+                                        {
+                                            <span class="badge bg-danger" style="font-size: 9px; background-color: var(--tc-amaranto) !important;">Nuova</span>
+                                        }
+                                    </div>
+                                    <div class="text-dark small mt-1">@n.Body</div>
+                                    <div class="d-flex align-items-center gap-3 mt-2">
+                                        <span class="text-muted" style="font-size: 11px;"><i class="bi bi-clock me-1"></i> @n.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+                                        @if (!string.IsNullOrEmpty(n.Link))
+                                        {
+                                            <a href="@n.Link" class="small fw-semibold text-decoration-none" style="color: var(--tc-blue); font-size: 11px;">
+                                                Vai al dettaglio <i class="bi bi-arrow-right"></i>
+                                            </a>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            @if (!n.IsRead)
+                            {
+                                <form asp-action="MarkAsRead" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@n.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary" title="Segna come letta">
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+

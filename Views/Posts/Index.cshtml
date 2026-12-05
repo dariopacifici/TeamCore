@@ -1,0 +1,219 @@
+@model List<TeamCore.Models.Post>
+@{
+    ViewData["Title"] = "Bacheca Ufficiale & Notizie";
+    Layout = "_Layout";
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Member";
+    var currentUserId = int.Parse(User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)!.Value);
+    var canPost = role == "Admin" || role == "Director" || role == "Coach";
+    var teams = ViewBag.Teams as List<TeamCore.Models.Team> ?? new();
+}
+
+<!-- Dynamics Command Bar -->
+<div class="dynamics-command-bar">
+    <div class="d-flex align-items-center gap-2">
+        <h1 class="h6 mb-0 fw-bold text-dark">Bacheca Ufficiale & Comunicazioni Societarie</h1>
+        <span class="badge bg-danger" style="background-color: var(--tc-amaranto) !important;">TC Notizie</span>
+    </div>
+
+    <div class="d-flex align-items-center gap-2">
+        @if (canPost)
+        {
+            <button type="button" class="dynamics-btn-command dynamics-btn-command-primary" data-bs-toggle="collapse" data-bs-target="#newPostCollapse">
+                <i class="bi bi-pencil-square"></i>
+                <span>Scrivi Annuncio</span>
+            </button>
+        }
+        <a asp-action="Index" class="dynamics-btn-command">
+            <i class="bi bi-arrow-clockwise"></i>
+            <span>Aggiorna</span>
+        </a>
+    </div>
+</div>
+
+<div class="container my-4" style="max-width: 900px;">
+    <!-- Nuovo Annuncio Collapse Form -->
+    @if (canPost)
+    {
+        <div class="collapse mb-4" id="newPostCollapse">
+            <div class="dynamics-card p-4 border-2 border-primary bg-white shadow-sm">
+                <h6 class="fw-bold text-primary mb-3"><i class="bi bi-megaphone-fill me-1"></i> Pubblica Nuovo Annuncio in Bacheca</h6>
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1">Titolo Annuncio *</label>
+                        <input type="text" name="title" required class="form-control form-control-sm fw-bold" placeholder="es. Chiusura impianti per festività / Partita di Campionato" />
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-sm-6">
+                            <label class="form-label small fw-bold mb-1">Bacheca di Destinazione</label>
+                            <select name="teamId" class="form-select form-select-sm">
+                                <option value="">Bacheca Centrale (Tutta la Polisportiva)</option>
+                                @foreach (var t in teams)
+                                {
+                                    <option value="@t.Id">Bacheca: @t.Name @(t.Section != null ? $"({t.Section.Name})" : "")</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-sm-6 d-flex align-items-center gap-3 pt-3">
+                            <div class="form-check form-check-inline small">
+                                <input class="form-check-input" type="checkbox" name="pinned" value="true" id="pinnedCheck" />
+                                <label class="form-check-label fw-semibold" for="pinnedCheck">Fissa in evidenza (Pin)</label>
+                            </div>
+                            <div class="form-check form-check-inline small">
+                                <input class="form-check-input" type="checkbox" name="notify" value="true" checked id="notifyCheck" />
+                                <label class="form-check-label fw-semibold" for="notifyCheck">Invia notifica in-app</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold mb-1">Testo della comunicazione *</label>
+                        <textarea name="body" rows="4" required class="form-control form-control-sm" placeholder="Scrivi qui il messaggio per gli atleti e le famiglie..."></textarea>
+                    </div>
+
+                    <div class="text-end">
+                        <button type="button" class="btn btn-sm btn-outline-secondary me-1" data-bs-toggle="collapse" data-bs-target="#newPostCollapse">Annulla</button>
+                        <button type="submit" class="btn btn-sm dynamics-btn-command-amaranto px-3">
+                            <i class="bi bi-send-fill me-1"></i> Pubblica Annuncio
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+
+    <!-- Feed Annunci -->
+    <div class="d-flex flex-column gap-3">
+        @if (Model.Any())
+        {
+            foreach (var post in Model)
+            {
+                var canEditThis = role == "Admin" || role == "Director" || (role == "Coach" && post.AuthorId == currentUserId);
+
+                <div class="dynamics-card p-4 mb-2 @(post.Pinned ? "border-start border-4 border-warning bg-light bg-opacity-25" : "")" style="@(post.Pinned ? "border-left-color: #B06000 !important;" : "")">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                @if (post.Pinned)
+                                {
+                                    <span class="badge bg-warning text-dark px-2 py-1" style="font-size: 10px;"><i class="bi bi-pin-fill"></i> IN EVIDENZA</span>
+                                }
+                                <span class="badge bg-white text-dark border px-2 py-1">@(post.Team?.Name ?? "Bacheca Centrale Polisportiva")</span>
+                                <span class="text-muted small" style="font-size: 11px;"><i class="bi bi-clock me-1"></i>@post.CreatedAt.ToString("dd/MM/yyyy HH:mm")</span>
+                            </div>
+                            <h2 class="h5 fw-bold text-dark mb-0">@post.Title</h2>
+                        </div>
+
+                        @if (canEditThis)
+                        {
+                            <div class="d-flex align-items-center gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-primary py-1 px-2" title="Modifica annuncio" data-bs-toggle="modal" data-bs-target="#modalEditPost_@post.Id">
+                                    <i class="bi bi-pencil"></i> Modifica
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger py-1 px-2" title="Elimina annuncio" data-bs-toggle="modal" data-bs-target="#modalDeletePost_@post.Id">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        }
+                    </div>
+
+                    <p class="text-dark small mb-3 text-break" style="line-height: 1.6; white-space: pre-line; font-size: 13.5px;">@post.Body</p>
+
+                    <div class="pt-2 border-top text-muted small d-flex justify-content-between align-items-center" style="font-size: 11px;">
+                        <span>Pubblicato da <strong>@post.Author.FullName</strong></span>
+                        <span class="text-secondary"><i class="bi bi-shield-check text-primary me-1"></i>Comunicazione Ufficiale TC</span>
+                    </div>
+                </div>
+
+                @if (canEditThis)
+                {
+                    <!-- Modal Modifica Annuncio -->
+                    <div class="modal fade" id="modalEditPost_@post.Id" tabindex="-1">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 shadow">
+                                <div class="modal-header dynamics-header py-2">
+                                    <h6 class="modal-title text-white fw-bold"><i class="bi bi-pencil me-1"></i> Modifica Comunicazione</h6>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form asp-action="Edit" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@post.Id" />
+                                    <div class="modal-body p-4 small">
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold mb-1">Titolo Annuncio *</label>
+                                            <input type="text" name="title" required class="form-control form-control-sm fw-bold" value="@post.Title" />
+                                        </div>
+
+                                        <div class="row g-2 mb-3">
+                                            <div class="col-sm-7">
+                                                <label class="form-label small fw-bold mb-1">Bacheca di Destinazione</label>
+                                                <select name="teamId" class="form-select form-select-sm">
+                                                    <option value="">Bacheca Centrale (Tutta la Polisportiva)</option>
+                                                    @foreach (var t in teams)
+                                                    {
+                                                        <!option value="@t.Id" @(post.TeamId == t.Id ? "selected" : "")>Bacheca: @t.Name @(t.Section != null ? $"({t.Section.Name})" : "")</!option>
+                                                    }
+                                                </select>
+                                            </div>
+                                            <div class="col-sm-5 d-flex align-items-center pt-3">
+                                                <div class="form-check form-check-inline small">
+                                                    <input class="form-check-input" type="checkbox" name="pinned" value="true" id="pinnedCheck_@post.Id" @(post.Pinned ? "checked" : "") />
+                                                    <label class="form-check-label fw-semibold" for="pinnedCheck_@post.Id">Fissa in evidenza</label>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label fw-bold mb-1">Testo della comunicazione *</label>
+                                            <textarea name="body" rows="5" required class="form-control form-control-sm">@post.Body</textarea>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer bg-light py-2">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                                        <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue); border-color: var(--tc-blue);">Salva Modifiche</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Modal Elimina Annuncio -->
+                    <div class="modal fade" id="modalDeletePost_@post.Id" tabindex="-1">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 shadow">
+                                <div class="modal-header bg-danger text-white py-2">
+                                    <h6 class="modal-title fw-bold"><i class="bi bi-exclamation-triangle-fill me-1"></i> Elimina Comunicazione</h6>
+                                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                </div>
+                                <form asp-action="Delete" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@post.Id" />
+                                    <div class="modal-body p-4 small">
+                                        <p class="text-dark mb-2">Sei sicuro di voler eliminare questo annuncio dalla bacheca?</p>
+                                        <div class="p-3 bg-light rounded border mb-2">
+                                            <div class="fw-bold text-dark">@post.Title</div>
+                                            <div class="text-muted small text-truncate">@post.Body</div>
+                                        </div>
+                                        <p class="text-muted small mb-0">L'operazione è immediata e non potrà essere annullata.</p>
+                                    </div>
+                                    <div class="modal-footer bg-light py-2">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                                        <button type="submit" class="btn btn-sm btn-danger">Elimina Annuncio</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+        }
+        else
+        {
+            <div class="dynamics-card p-5 text-center text-muted small">
+                <i class="bi bi-chat-left-text fs-2 d-block mb-2 text-muted opacity-50"></i>
+                Nessun messaggio presente in bacheca.
+            </div>
+        }
+    </div>
+</div>

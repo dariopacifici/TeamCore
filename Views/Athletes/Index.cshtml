@@ -1,0 +1,519 @@
+@model List<TeamCore.Models.Athlete>
+@{
+    ViewData["Title"] = "Anagrafica Atleti";
+    Layout = "_Layout";
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Member";
+    var isStaff = role == "Admin" || role == "Director" || role == "Treasurer";
+    var isAdminOrDir = role == "Admin" || role == "Director";
+    var parents = ViewBag.Parents as List<TeamCore.Models.User> ?? new();
+    var teams = ViewBag.Teams as List<TeamCore.Models.Team> ?? new();
+}
+
+<div class="container-fluid py-3 px-4">
+    <!-- Header Sezione con Azioni Rapide -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-3 border-bottom">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">
+                <i class="bi bi-people-fill text-danger me-2" style="color: var(--tc-amaranto) !important;"></i>
+                Anagrafica Atleti
+            </h3>
+            <p class="text-muted small mb-0">Gestione schede atleti tesserati, scadenze visite mediche, taglie e cancellazione protetta.</p>
+        </div>
+        <div class="d-flex gap-2">
+            @if (isStaff)
+            {
+                <button type="button" class="btn btn-sm btn-primary d-flex align-items-center gap-1 shadow-sm" style="background-color: var(--tc-blue); border-color: var(--tc-blue);" data-bs-toggle="modal" data-bs-target="#modalNewAthlete">
+                    <i class="bi bi-person-plus-fill"></i>
+                    <span>+ Nuovo Atleta</span>
+                </button>
+            }
+            <a asp-action="Enroll" class="btn btn-sm btn-outline-primary d-flex align-items-center gap-1">
+                <i class="bi bi-file-earmark-check"></i>
+                <span>Wizard Tesseramento</span>
+            </a>
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" title="Ricarica">
+                <i class="bi bi-arrow-clockwise"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Barra Filtri e Ricerca Semplificata -->
+    <div class="card border-0 shadow-sm p-3 mb-4 bg-white rounded-3">
+        <form method="get" class="row g-2 align-items-center">
+            <div class="col-md-5">
+                <div class="input-group input-group-sm">
+                    <span class="input-group-text bg-light text-muted"><i class="bi bi-search"></i></span>
+                    <input type="text" name="search" value="@ViewBag.Search" class="form-control" placeholder="Cerca per nome, cognome o codice fiscale..." />
+                </div>
+            </div>
+            <div class="col-md-4">
+                <select name="teamId" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="">Tutte le squadre / categorie</option>
+                    @foreach (var t in teams)
+                    {
+                        <!option value="@t.Id" @(ViewBag.SelectedTeamId == t.Id ? "selected" : "")>@t.Name</!option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-sm btn-dark flex-grow-1" style="background-color: var(--tc-navy);">Filtra</button>
+                <a asp-action="Index" class="btn btn-sm btn-outline-secondary">Azzera</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- 1. VISTA DESKTOP: Tabella Dettagliata Completa -->
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden d-none d-md-block mb-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light text-uppercase text-secondary" style="font-size: 11px; letter-spacing: 0.5px;">
+                    <tr>
+                        <th class="ps-3 py-3">Atleta</th>
+                        <th>Data Nascita / CF</th>
+                        <th>Squadra Attiva</th>
+                        <th>Referente Famiglia</th>
+                        <th>Taglia Kit</th>
+                        <th>Certificato Medico</th>
+                        <th class="text-end pe-3">Azioni</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.Any())
+                    {
+                        foreach (var a in Model)
+                        {
+                            var currentEnr = a.Enrollments.FirstOrDefault(e => e.Status != TeamCore.Models.EnrollmentStatus.Withdrawn);
+                            var isCertExpired = !a.MedicalCertExpiry.HasValue || a.MedicalCertExpiry.Value < DateTime.Today;
+                            var isCertExpiring = a.MedicalCertExpiry.HasValue && a.MedicalCertExpiry.Value >= DateTime.Today && a.MedicalCertExpiry.Value <= DateTime.Today.AddDays(30);
+
+                            <tr>
+                                <td class="ps-3">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="rounded-circle text-white fw-bold d-flex align-items-center justify-content-center shadow-sm" style="width: 34px; height: 34px; background: linear-gradient(135deg, var(--tc-amaranto), var(--tc-blue)); font-size: 12px;">
+                                            @a.FirstName[0]@a.LastName[0]
+                                        </div>
+                                        <div>
+                                            <div class="fw-bold text-dark">@a.FullName</div>
+                                            <div class="text-muted small" style="font-size: 11px;">Sesso: @(a.Gender ?? "-")</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="text-dark small">@a.BirthDate.ToString("dd/MM/yyyy")</div>
+                                    <div class="text-muted font-monospace" style="font-size: 11px;">@(a.FiscalCode ?? "-")</div>
+                                </td>
+                                <td>
+                                    @if (currentEnr != null)
+                                    {
+                                        <span class="badge bg-primary px-2 py-1" style="background-color: var(--tc-blue) !important; font-size: 11px;">
+                                            <i class="bi bi-shield-check me-1"></i> @currentEnr.Team.Name
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-light text-muted border" style="font-size: 11px;">Non assegnato</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="small fw-semibold text-dark">@a.Account.FullName</div>
+                                    <div class="text-muted" style="font-size: 11px;"><i class="bi bi-envelope me-1"></i>@a.Account.Email</div>
+                                </td>
+                                <td>
+                                    <span class="badge bg-light text-dark border fw-bold px-2 py-1" style="font-size: 11px;">
+                                        @(currentEnr?.BaseKitSize ?? a.DefaultSize ?? "-")
+                                    </span>
+                                </td>
+                                <td>
+                                    @if (isCertExpired)
+                                    {
+                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1" style="font-size: 11px;">
+                                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                            @(a.MedicalCertExpiry.HasValue ? $"Scaduta ({a.MedicalCertExpiry.Value:dd/MM/yyyy})" : "Certificato Mancante")
+                                        </span>
+                                    }
+                                    else if (isCertExpiring)
+                                    {
+                                        <span class="badge bg-warning-subtle text-dark border border-warning-subtle px-2 py-1" style="font-size: 11px;">
+                                            <i class="bi bi-clock-fill me-1"></i> Scade il @a.MedicalCertExpiry!.Value.ToString("dd/MM/yyyy")
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 11px;">
+                                            <i class="bi bi-check-circle-fill me-1"></i> Scadenza: @a.MedicalCertExpiry!.Value.ToString("dd/MM/yyyy")
+                                        </span>
+                                    }
+                                </td>
+                                <td class="text-end pe-3">
+                                    <div class="btn-group btn-group-sm">
+                                        @if (isStaff)
+                                        {
+                                            <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalEdit_@a.Id" title="Modifica scheda atleta">
+                                                <i class="bi bi-pencil"></i> Modifica
+                                            </button>
+                                        }
+                                        <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#certModal_@a.Id" title="Aggiorna visita medica">
+                                            <i class="bi bi-heart-pulse"></i> Visita
+                                        </button>
+                                        @if (isAdminOrDir)
+                                        {
+                                            <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#modalDelete_@a.Id" title="Elimina atleta (richiede doppia conferma)">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center py-5 text-muted">
+                                <i class="bi bi-people fs-2 d-block mb-2 text-secondary opacity-50"></i>
+                                Nessun atleta trovato con i filtri selezionati.
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- 2. VISTA MOBILE / MODALITÀ CAMPO: Schede Compatte con Chiamata Rapida al Genitore -->
+    <div class="d-block d-md-none mb-4">
+        @if (Model.Any())
+        {
+            <div class="d-flex flex-column gap-3">
+                @foreach (var a in Model)
+                {
+                    var currentEnr = a.Enrollments.FirstOrDefault(e => e.Status != TeamCore.Models.EnrollmentStatus.Withdrawn);
+                    var isCertExpired = !a.MedicalCertExpiry.HasValue || a.MedicalCertExpiry.Value < DateTime.Today;
+                    var isCertExpiring = a.MedicalCertExpiry.HasValue && a.MedicalCertExpiry.Value >= DateTime.Today && a.MedicalCertExpiry.Value <= DateTime.Today.AddDays(30);
+
+                    <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
+                        <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="rounded-circle text-white fw-bold d-flex align-items-center justify-content-center shadow-sm flex-shrink-0" style="width: 42px; height: 42px; background: linear-gradient(135deg, var(--tc-amaranto), var(--tc-blue)); font-size: 14px;">
+                                    @a.FirstName[0]@a.LastName[0]
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold text-dark mb-0 fs-6">@a.FullName</h6>
+                                    <div class="text-muted small" style="font-size: 11px;">
+                                        Nascita: @a.BirthDate.ToString("dd/MM/yyyy") &bull; Sesso: @(a.Gender ?? "-")
+                                    </div>
+                                </div>
+                            </div>
+                            @if (currentEnr != null)
+                            {
+                                <span class="badge bg-primary px-2 py-1 flex-shrink-0" style="background-color: var(--tc-blue) !important; font-size: 10px;">
+                                    @currentEnr.Team.Name
+                                </span>
+                            }
+                        </div>
+
+                        <!-- Badge Stato Certificato Medico e Taglia -->
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-top border-bottom my-2 bg-light px-2 rounded">
+                            <div>
+                                @if (isCertExpired)
+                                {
+                                    <span class="badge bg-danger text-white px-2 py-1" style="font-size: 11px;">
+                                        <i class="bi bi-exclamation-triangle-fill me-1"></i> Visita Scaduta
+                                    </span>
+                                }
+                                else if (isCertExpiring)
+                                {
+                                    <span class="badge bg-warning text-dark px-2 py-1" style="font-size: 11px;">
+                                        <i class="bi bi-clock-fill me-1"></i> Scade @a.MedicalCertExpiry!.Value.ToString("dd/MM")
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success text-white px-2 py-1" style="font-size: 11px;">
+                                        <i class="bi bi-check-circle-fill me-1"></i> Visita OK (@a.MedicalCertExpiry!.Value.ToString("dd/MM/yy"))
+                                    </span>
+                                }
+                            </div>
+                            <div class="text-muted small" style="font-size: 11px;">
+                                Taglia: <strong class="text-dark">@(currentEnr?.BaseKitSize ?? a.DefaultSize ?? "-")</strong>
+                            </div>
+                        </div>
+
+                        <!-- Contatto Emergenza / Genitore (Touch-friendly 1-tap call) -->
+                        <div class="d-flex align-items-center justify-content-between my-1">
+                            <div class="small text-truncate me-2" style="font-size: 12px;">
+                                <span class="text-muted">Genitore:</span> <strong class="text-dark">@a.Account.FullName</strong>
+                            </div>
+                            @if (!string.IsNullOrEmpty(a.Account.Phone))
+                            {
+                                <a href="tel:@a.Account.Phone" class="btn btn-sm btn-outline-success px-2 py-1 d-flex align-items-center gap-1 flex-shrink-0" style="font-size: 12px;">
+                                    <i class="bi bi-telephone-fill"></i> Chiama
+                                </a>
+                            }
+                            else
+                            {
+                                <a href="mailto:@a.Account.Email" class="btn btn-sm btn-outline-secondary px-2 py-1 d-flex align-items-center gap-1 flex-shrink-0" style="font-size: 12px;">
+                                    <i class="bi bi-envelope"></i> Email
+                                </a>
+                            }
+                        </div>
+
+                        <!-- Azioni Rapide Touch -->
+                        <div class="d-flex gap-2 mt-2 pt-2 border-top">
+                            <button type="button" class="btn btn-sm btn-light border flex-grow-1" data-bs-toggle="modal" data-bs-target="#certModal_@a.Id">
+                                <i class="bi bi-heart-pulse text-danger me-1"></i> Visita
+                            </button>
+                            @if (isStaff)
+                            {
+                                <button type="button" class="btn btn-sm btn-light border flex-grow-1" data-bs-toggle="modal" data-bs-target="#modalEdit_@a.Id">
+                                    <i class="bi bi-pencil text-primary me-1"></i> Modifica
+                                </button>
+                            }
+                            @if (isAdminOrDir)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-danger px-2" data-bs-toggle="modal" data-bs-target="#modalDelete_@a.Id" title="Elimina">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="card border-0 shadow-sm rounded-3 p-4 text-center text-muted">
+                <i class="bi bi-people fs-2 d-block mb-2 text-secondary opacity-50"></i>
+                Nessun atleta trovato con i filtri selezionati.
+            </div>
+        }
+    </div>
+
+    <!-- MODALI GESTIONE ATLETI (Condivisi tra Vista Desktop e Mobile) -->
+    @foreach (var a in Model)
+    {
+        <!-- MODAL MODIFICA ATLETA -->
+        @if (isStaff)
+        {
+            <div class="modal fade text-start" id="modalEdit_@a.Id" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered modal-lg">
+                    <div class="modal-content border-0 shadow">
+                        <form asp-action="Edit" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@a.Id" />
+                            <div class="modal-header bg-light">
+                                <h5 class="modal-title fw-bold text-dark">
+                                    <i class="bi bi-pencil-square text-primary me-2"></i> Modifica Scheda: @a.FullName
+                                </h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold">Nome *</label>
+                                        <input type="text" name="firstName" class="form-control form-control-sm" required value="@a.FirstName" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold">Cognome *</label>
+                                        <input type="text" name="lastName" class="form-control form-control-sm" required value="@a.LastName" />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">Data di Nascita *</label>
+                                        <input type="date" name="birthDate" class="form-control form-control-sm" required value="@a.BirthDate.ToString("yyyy-MM-dd")" />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">Codice Fiscale</label>
+                                        <input type="text" name="fiscalCode" class="form-control form-control-sm text-uppercase" maxlength="16" value="@a.FiscalCode" />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold">Sesso</label>
+                                        <select name="gender" class="form-select form-select-sm">
+                                            <!option value="F" @(a.Gender == "F" ? "selected" : "")>Femmina (F)</!option>
+                                            <!option value="M" @(a.Gender == "M" ? "selected" : "")>Maschio (M)</!option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold">Scadenza Certificato Medico</label>
+                                        <input type="date" name="medicalCertExpiry" class="form-control form-control-sm" value="@(a.MedicalCertExpiry?.ToString("yyyy-MM-dd"))" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold">Taglia Kit Ufficiale</label>
+                                        <select name="defaultSize" class="form-select form-select-sm">
+                                            <!option value="">-- Seleziona Taglia --</!option>
+                                            <!option value="6-8 anni" @(a.DefaultSize == "6-8 anni" ? "selected" : "")>6-8 anni</!option>
+                                            <!option value="10-12 anni" @(a.DefaultSize == "10-12 anni" ? "selected" : "")>10-12 anni</!option>
+                                            <!option value="XS" @(a.DefaultSize == "XS" ? "selected" : "")>XS</!option>
+                                            <!option value="S" @(a.DefaultSize == "S" ? "selected" : "")>S</!option>
+                                            <!option value="M" @(a.DefaultSize == "M" ? "selected" : "")>M</!option>
+                                            <!option value="L" @(a.DefaultSize == "L" ? "selected" : "")>L</!option>
+                                            <!option value="XL" @(a.DefaultSize == "XL" ? "selected" : "")>XL</!option>
+                                        </select>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label small fw-semibold">Note / Specifiche Atleta</label>
+                                        <textarea name="notes" class="form-control form-control-sm" rows="2">@a.Notes</textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer bg-light py-2">
+                                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                                <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);">
+                                    <i class="bi bi-check-lg me-1"></i> Salva Modifiche
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- MODAL ELIMINA ATLETA CON DOPPIA CONFERMA -->
+        @if (isAdminOrDir)
+        {
+            <div class="modal fade text-start" id="modalDelete_@a.Id" tabindex="-1">
+                <div class="modal-dialog modal-dialog-centered">
+                    <div class="modal-content border-0 shadow">
+                        <form asp-action="Delete" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@a.Id" />
+                            <div class="modal-header bg-danger text-white">
+                                <h5 class="modal-title fw-bold">
+                                    <i class="bi bi-exclamation-octagon-fill me-2"></i> Cancellazione Atleta
+                                </h5>
+                                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                            </div>
+                            <div class="modal-body p-4">
+                                <div class="alert alert-warning mb-3 small">
+                                    <strong>Attenzione:</strong> La rimozione di <strong>@a.FullName</strong> è un'operazione irreversibile e comporterà l'archiviazione di tutte le quote, presenze e iscrizioni collegate.
+                                </div>
+                                <p class="small text-secondary mb-3">
+                                    Per procedere con la <strong>doppia conferma di sicurezza</strong>, digita il nome esatto dell'atleta nel campo sottostante:
+                                </p>
+                                <div class="p-2 bg-light rounded text-center fw-bold mb-3 font-monospace text-dark border">
+                                    @a.FullName
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold">Conferma Nome Atleta *</label>
+                                    <input type="text" name="confirmName" class="form-control form-control-sm" required placeholder="Digita esattamente: @a.FullName" />
+                                </div>
+                            </div>
+                            <div class="modal-footer bg-light py-2">
+                                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                                <button type="submit" class="btn btn-sm btn-danger" style="background-color: var(--tc-amaranto); border-color: var(--tc-amaranto);">
+                                    <i class="bi bi-trash-fill me-1"></i> Conferma Eliminazione Definitiva
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        }
+
+        <!-- MODAL AGGIORNA VISITA MEDICA RAPIDA -->
+        <div class="modal fade text-start" id="certModal_@a.Id" tabindex="-1">
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content border-0 shadow">
+                    <div class="modal-header bg-light py-2">
+                        <h6 class="modal-title small fw-bold">Visita Medica: @a.FullName</h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form asp-action="UpdateCertificate" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="athleteId" value="@a.Id" />
+                        <div class="modal-body p-3 small">
+                            <label class="form-label fw-bold mb-1">Nuova Data Scadenza Visita *</label>
+                            <input type="date" name="medicalCertExpiry" required class="form-control form-control-sm" value="@(a.MedicalCertExpiry?.ToString("yyyy-MM-dd"))" />
+                        </div>
+                        <div class="modal-footer bg-light py-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Annulla</button>
+                            <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);">Salva</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+<!-- MODAL INSERIMENTO NUOVO ATLETA -->
+@if (isStaff)
+{
+    <div class="modal fade" id="modalNewAthlete" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header text-white" style="background-color: var(--tc-navy);">
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-person-plus-fill me-2"></i> Inserimento Nuovo Atleta nell'Anagrafica
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Nome *</label>
+                                <input type="text" name="firstName" class="form-control form-control-sm" required placeholder="Es. Marco" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Cognome *</label>
+                                <input type="text" name="lastName" class="form-control form-control-sm" required placeholder="Es. Bianchi" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Data di Nascita *</label>
+                                <input type="date" name="birthDate" class="form-control form-control-sm" required value="2012-01-01" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Codice Fiscale</label>
+                                <input type="text" name="fiscalCode" class="form-control form-control-sm text-uppercase" maxlength="16" placeholder="Codice Fiscale a 16 caratteri" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Sesso</label>
+                                <select name="gender" class="form-select form-select-sm">
+                                    <option value="F">Femmina (F)</option>
+                                    <option value="M">Maschio (M)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Referente / Genitore Associato</label>
+                                <select name="accountId" class="form-select form-select-sm">
+                                    <option value="">-- Seleziona Utente Registrato --</option>
+                                    @foreach (var p in parents)
+                                    {
+                                        <option value="@p.Id">@p.FullName (@p.Email)</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Taglia Divisa Indicativa</label>
+                                <select name="defaultSize" class="form-select form-select-sm">
+                                    <option value="6-8 anni">6-8 anni</option>
+                                    <option value="10-12 anni">10-12 anni</option>
+                                    <option value="XS">XS</option>
+                                    <option value="S">S</option>
+                                    <option value="M" selected>M</option>
+                                    <option value="L">L</option>
+                                    <option value="XL">XL</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Scadenza Visita Medica Agonistica</label>
+                                <input type="date" name="medicalCertExpiry" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Note Particolari</label>
+                                <input type="text" name="notes" class="form-control form-control-sm" placeholder="Es. allergie, preferenze ruolo..." />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light py-2">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                        <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);">
+                            <i class="bi bi-save me-1"></i> Salva Atleta in Anagrafica
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

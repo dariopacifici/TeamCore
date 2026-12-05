@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 60" width="280" height="60">
+  <defs>
+    <linearGradient id="logoWhiteGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="50%" stop-color="#F59E0B" />
+      <stop offset="100%" stop-color="#D97706" />
+    </linearGradient>
+    <linearGradient id="logoWhiteAmaranto" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E11D48" />
+      <stop offset="100%" stop-color="#9F1239" />
+    </linearGradient>
+    <linearGradient id="logoWhiteShield" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A" />
+      <stop offset="100%" stop-color="#0B2545" />
+    </linearGradient>
+  </defs>
+
+  <!-- Left Shield Emblem -->
+  <g transform="translate(6, 6) scale(0.09375)">
+    <!-- Shield Border -->
+    <path d="M 256 20 C 370 20 450 48 450 105 C 450 270 385 405 256 495 C 127 405 62 270 62 105 C 62 48 142 20 256 20 Z" fill="url(#logoWhiteGold)" />
+    <!-- Shield Body -->
+    <path d="M 256 32 C 356 32 434 58 434 110 C 434 260 374 388 256 475 C 138 388 78 260 78 110 C 78 58 156 32 256 32 Z" fill="url(#logoWhiteShield)" />
+    <!-- Diagonal -->
+    <clipPath id="lclip">
+      <path d="M 256 32 C 356 32 434 58 434 110 C 434 260 374 388 256 475 C 138 388 78 260 78 110 C 78 58 156 32 256 32 Z" />
+    </clipPath>
+    <g clip-path="url(#lclip)">
+      <path d="M 40 310 L 470 80 L 470 190 L 40 420 Z" fill="url(#logoWhiteAmaranto)" />
+    </g>
+    <!-- Volleyball & T -->
+    <circle cx="256" cy="180" r="50" fill="none" stroke="#FFFFFF" stroke-width="6" opacity="0.8" />
+    <path d="M 196 220 L 316 220 L 316 244 L 272 244 L 272 320 L 240 320 L 240 244 L 196 244 Z" fill="#FFFFFF" />
+    <path d="M 300 270 C 308 280 310 295 304 310 C 296 328 274 336 250 330" fill="none" stroke="url(#logoWhiteGold)" stroke-width="14" stroke-linecap="round" />
+    <!-- Bottom Banner -->
+    <rect x="130" y="380" width="252" height="38" rx="8" fill="url(#logoWhiteAmaranto)" stroke="url(#logoWhiteGold)" stroke-width="5" />
+    <text x="256" y="408" font-family="'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="900" fill="#FFFFFF" text-anchor="middle" letter-spacing="4">TC</text>
+  </g>
+
+  <!-- Typography Right Side -->
+  <g transform="translate(62, 0)">
+    <!-- Main Wordmark -->
+    <text x="0" y="34" font-family="'Segoe UI', -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="28" font-weight="900" letter-spacing="-0.5">
+      <tspan fill="#FFFFFF">Team</tspan><tspan fill="url(#logoWhiteGold)">Core</tspan>
+    </text>
+    
+    <!-- Sport Category Badge -->
+    <rect x="132" y="16" width="68" height="18" rx="9" fill="url(#logoWhiteAmaranto)" />
+    <text x="166" y="29" font-family="'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="800" fill="#FFFFFF" text-anchor="middle" letter-spacing="1">VOLLEY</text>
+
+    <!-- Subtitle Line -->
+    <text x="0" y="49" font-family="'Segoe UI', Roboto, sans-serif" font-size="8.5" font-weight="700" fill="#93C5FD" letter-spacing="2">
+      POLISPORTIVA ESEMPIO S.S.D.
+    </text>
+  </g>
+</svg>

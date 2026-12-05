@@ -1,0 +1,292 @@
+@model TeamCore.Models.Team
+@{
+    ViewData["Title"] = "Squadre & Categorie Pallavolo";
+    Layout = "_Layout";
+    var teams = ViewBag.Teams as List<TeamCore.Models.Team> ?? new();
+    var coaches = ViewBag.Coaches as List<TeamCore.Models.User> ?? new();
+    var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "Member";
+    var isDirectorOrAdmin = role == "Admin" || role == "Director";
+}
+
+<div class="container-fluid py-3 px-4">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 pb-3 mb-4 border-bottom">
+        <div>
+            <h3 class="fw-bold text-dark mb-1">
+                <i class="bi bi-people-fill text-danger me-2" style="color: var(--tc-amaranto) !important;"></i>
+                Squadre & Categorie Pallavolo
+            </h3>
+            <p class="text-muted small mb-0">Gestione rose squadre, quote stagionali, allenatori assegnati e tesserati ufficiali.</p>
+        </div>
+        <div class="d-flex gap-2">
+            @if (isDirectorOrAdmin)
+            {
+                <button type="button" class="btn btn-sm btn-primary d-flex align-items-center gap-1 shadow-sm" style="background-color: var(--tc-blue); border-color: var(--tc-blue);" data-bs-toggle="modal" data-bs-target="#modalCreateTeam">
+                    <i class="bi bi-plus-lg"></i> + Nuova Squadra
+                </button>
+            }
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary d-flex align-items-center gap-1" title="Ricarica">
+                <i class="bi bi-arrow-clockwise"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Lista Squadre a Sinistra -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3 overflow-hidden bg-white">
+                <div class="card-header bg-light py-3 border-bottom d-flex justify-content-between align-items-center">
+                    <span class="fw-bold text-dark small text-uppercase">Squadre Attive (@teams.Count)</span>
+                    <span class="badge bg-primary" style="background-color: var(--tc-blue) !important;">Stagione 2026/27</span>
+                </div>
+                <div class="list-group list-group-flush">
+                    @foreach (var t in teams)
+                    {
+                        var isSelected = Model?.Id == t.Id;
+
+                        <a asp-action="Index" asp-route-id="@t.Id" class="list-group-item list-group-item-action p-3 text-decoration-none border-start border-4 @(isSelected ? "bg-light border-primary" : "")" style="@(isSelected ? "border-left-color: var(--tc-blue) !important;" : "border-left-color: var(--tc-amaranto) !important;")">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-bold text-dark">@t.Name</div>
+                                    <div class="text-muted small" style="font-size: 11px;">@t.Category</div>
+                                </div>
+                                <span class="fw-bold text-primary small">€ @((t.AnnualFeeCents / 100.0).ToString("F2"))</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top text-muted" style="font-size: 11px;">
+                                <span><i class="bi bi-person-badge me-1"></i>@(t.Coach?.FullName ?? "Non assegnato")</span>
+                                <span class="badge bg-light text-secondary border">@t.Enrollments.Count atleti</span>
+                            </div>
+                        </a>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Dettaglio Squadra & Roster a Destra -->
+        <div class="col-lg-8">
+            @if (Model != null)
+            {
+                <div class="card border-0 shadow-sm rounded-3 p-4 bg-white mb-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 border-bottom pb-3 mb-3">
+                        <div>
+                            <div class="d-flex align-items-center gap-2">
+                                <h4 class="fw-bold text-dark mb-0">@Model.Name</h4>
+                                <span class="badge bg-primary" style="background-color: var(--tc-blue) !important;">@Model.Category</span>
+                            </div>
+                            <div class="text-muted small mt-2">
+                                <span class="me-3"><i class="bi bi-person-badge text-primary me-1"></i>Coach: <strong>@(Model.Coach?.FullName ?? "Non assegnato")</strong></span>
+                                <span class="me-3"><i class="bi bi-coin text-warning me-1"></i>Quota Stagionale: <strong>€ @((Model.AnnualFeeCents / 100.0).ToString("F2"))</strong> (@Model.Installments rate)</span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            @if (role == "Member")
+                            {
+                                <a asp-controller="Athletes" asp-action="Enroll" class="btn btn-sm btn-primary" style="background-color: var(--tc-amaranto); border-color: var(--tc-amaranto);">
+                                    <i class="bi bi-person-plus me-1"></i> Iscrivi Atleta
+                                </a>
+                            }
+                            @if (isDirectorOrAdmin)
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#modalEditTeam_@Model.Id">
+                                    <i class="bi bi-pencil me-1"></i> Modifica
+                                </button>
+                                <form asp-action="Delete" method="post" class="d-inline" onsubmit="return confirm('Confermi l\'eliminazione di questa squadra?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@Model.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Elimina squadra">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </form>
+                            }
+                        </div>
+                    </div>
+
+                    <!-- Roster Atleti -->
+                    <h6 class="fw-bold text-dark text-uppercase small mb-3">Roster Atleti Tesserati (@Model.Enrollments.Count)</h6>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light text-uppercase text-secondary" style="font-size: 11px;">
+                                <tr>
+                                    <th>Atleta</th>
+                                    <th>Referente</th>
+                                    <th>Taglia Kit</th>
+                                    @if (role != "Member")
+                                    {
+                                        <th>Stato Quote</th>
+                                    }
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (Model.Enrollments.Any())
+                                {
+                                    foreach (var enr in Model.Enrollments)
+                                    {
+                                        var a = enr.Athlete;
+                                        var charges = enr.Charges.ToList();
+                                        var overdue = charges.Where(c => c.Status == TeamCore.Models.ChargeStatus.Pending && c.DueDate < DateTime.Today).ToList();
+                                        var pending = charges.Where(c => c.Status == TeamCore.Models.ChargeStatus.Pending).ToList();
+
+                                        <tr>
+                                            <td class="fw-bold text-dark">@a.FullName</td>
+                                            <td class="small text-muted">@a.Account.FullName</td>
+                                            <td>
+                                                <span class="badge bg-light text-primary border fw-bold" style="font-size: 11px;">
+                                                    @(enr.BaseKitSize ?? a.DefaultSize ?? "-")
+                                                </span>
+                                            </td>
+                                            @if (role != "Member")
+                                            {
+                                                <td>
+                                                    @if (overdue.Any())
+                                                    {
+                                                        <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1" style="font-size: 11px;">
+                                                            <i class="bi bi-exclamation-triangle-fill me-1"></i> @overdue.Count rata scaduta (€ @((overdue.Sum(c => c.AmountCents) / 100.0).ToString("F2")))
+                                                        </span>
+                                                    }
+                                                    else if (pending.Any())
+                                                    {
+                                                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1" style="font-size: 11px;">
+                                                            In regola (@pending.Count rate future)
+                                                        </span>
+                                                    }
+                                                    else
+                                                    {
+                                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1" style="font-size: 11px;">
+                                                            <i class="bi bi-check-circle-fill me-1"></i> Saldata
+                                                        </span>
+                                                    }
+                                                </td>
+                                            }
+                                        </tr>
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="4" class="text-center py-4 text-muted small">Nessun atleta tesserato in questa squadra.</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- MODAL MODIFICA SQUADRA -->
+                @if (isDirectorOrAdmin)
+                {
+                    <div class="modal fade" id="modalEditTeam_@Model.Id" tabindex="-1">
+                        <div class="modal-dialog modal-dialog-centered">
+                            <div class="modal-content border-0 shadow">
+                                <form asp-action="Edit" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@Model.Id" />
+                                    <div class="modal-header bg-light">
+                                        <h6 class="modal-title fw-bold text-dark">Modifica Squadra: @Model.Name</h6>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body p-4">
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Nome Squadra *</label>
+                                            <input type="text" name="name" class="form-control form-control-sm" required value="@Model.Name" />
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Categoria / Campionato *</label>
+                                            <input type="text" name="category" class="form-control form-control-sm" required value="@Model.Category" />
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label small fw-semibold">Allenatore Assegnato</label>
+                                            <select name="coachId" class="form-select form-select-sm">
+                                                <option value="">-- Non Assegnato --</option>
+                                                @foreach (var c in coaches)
+                                                {
+                                                    <!option value="@c.Id" @(Model.CoachId == c.Id ? "selected" : "")>@c.FullName (@c.Email)</!option>
+                                                }
+                                            </select>
+                                        </div>
+                                        <div class="row g-2 mb-2">
+                                            <div class="col-6">
+                                                <label class="form-label small fw-semibold">Quota Annuale (€) *</label>
+                                                <input type="number" step="1" min="0" name="annualFeeEuros" class="form-control form-control-sm" required value="@(Model.AnnualFeeCents / 100.0)" />
+                                            </div>
+                                            <div class="col-6">
+                                                <label class="form-label small fw-semibold">Numero Rate Annuali *</label>
+                                                <input type="number" min="1" max="6" name="installments" class="form-control form-control-sm" required value="@Model.Installments" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="modal-footer bg-light py-2">
+                                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                                        <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);">Salva Parametri</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                }
+            }
+            else
+            {
+                <div class="card border-0 shadow-sm rounded-3 p-5 text-center text-muted">
+                    Seleziona una squadra dall'elenco a sinistra.
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- MODAL CREA NUOVA SQUADRA -->
+@if (isDirectorOrAdmin)
+{
+    <div class="modal fade" id="modalCreateTeam" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div class="modal-header text-white" style="background-color: var(--tc-navy);">
+                        <h6 class="modal-title fw-bold">
+                            <i class="bi bi-plus-circle me-2"></i> Crea Nuova Squadra Pallavolo
+                        </h6>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Nome Squadra *</label>
+                            <input type="text" name="name" class="form-control form-control-sm" required placeholder="Es. Under 14 Femminile Volley" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Categoria / Età *</label>
+                            <input type="text" name="category" class="form-control form-control-sm" required placeholder="Es. Nate 2012-2013" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Allenatore</label>
+                            <select name="coachId" class="form-select form-select-sm">
+                                <option value="">-- Seleziona Allenatore --</option>
+                                @foreach (var c in coaches)
+                                {
+                                    <option value="@c.Id">@c.FullName (@c.Email)</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Quota Annuale (€) *</label>
+                                <input type="number" step="1" min="0" name="annualFeeEuros" class="form-control form-control-sm" required placeholder="Es. 380.00" />
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Rate Predefinite *</label>
+                                <input type="number" min="1" max="6" name="installments" class="form-control form-control-sm" value="2" required />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light py-2">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Annulla</button>
+                        <button type="submit" class="btn btn-sm btn-primary" style="background-color: var(--tc-blue);">
+                            <i class="bi bi-save me-1"></i> Crea Squadra
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
